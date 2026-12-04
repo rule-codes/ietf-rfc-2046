@@ -49,6 +49,7 @@
                 switch (line.first.map(isSpace), fields.isEmpty) {
                 case (true?, false):
                     fields[fields.count - 1].value += line
+
                 default:
                     guard let separator = line.firstIndex(of: colon) else { continue }
                     fields.append((name: [Byte](line[..<separator]), value: [Byte](line[(separator + 1)...])))
@@ -94,8 +95,10 @@
                         epilogue: regions.epilogue ?? []
                     )
                 )
+
             case ("message", "rfc822", _):
                 return .message(IETF.RFC.`2046`.Entity(bytes: content, default: .textPlain, depth: depth + 1))
+
             default:
                 return .discrete(content)
             }

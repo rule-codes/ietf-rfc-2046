@@ -105,6 +105,7 @@
             case .message(let inner):
                 #expect(IETF.RFC.`2046`.Entity.Test.text(inner["Subject"]) == "Inner")
                 #expect(IETF.RFC.`2046`.Entity.Test.text(inner.content) == "Inner body")
+
             case .discrete, .multipart:
                 Issue.record("expected an inner message")
             }
