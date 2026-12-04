@@ -1,0 +1,30 @@
+import Testing
+
+@testable import IETF_RFC_2046
+
+extension IETF.RFC.`2046`.Multipart {
+
+    @Suite
+    struct Convenience {
+
+        @Test
+        func `alternative holds a plain and an HTML part`() throws {
+            let multipart = try IETF.RFC.`2046`.Multipart.alternative(
+                textContent: "Hello",
+                htmlContent: "<p>Hello</p>"
+            )
+
+            #expect(multipart.subtype == .alternative)
+            #expect(multipart.parts.count == 2)
+        }
+
+        @Test
+        func `mixed keeps its parts`() throws {
+            let alternative = try IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "<p>a</p>")
+            let multipart = try IETF.RFC.`2046`.Multipart.mixed(parts: alternative.parts)
+
+            #expect(multipart.subtype == .mixed)
+            #expect(multipart.parts.count == 2)
+        }
+    }
+}

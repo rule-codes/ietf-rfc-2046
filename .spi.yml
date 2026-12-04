@@ -2,4 +2,4 @@ version: 1
 builder:
   configs:
   - documentation_targets:
-    - RFC 2046
+    - IETF RFC 2046

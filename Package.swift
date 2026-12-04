@@ -13,12 +13,12 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "RFC 2046",
-            targets: ["RFC 2046"]
+            name: "IETF RFC 2046",
+            targets: ["IETF RFC 2046"]
         ),
         .library(
-            name: "RFC 2046 Foundation Integration",
-            targets: ["RFC 2046 Foundation Integration"]
+            name: "IETF RFC 2046 Foundation Integration",
+            targets: ["IETF RFC 2046 Foundation Integration"]
         ),
     ],
     traits: [
@@ -75,7 +75,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 2046",
+            name: "IETF RFC 2046",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
@@ -93,9 +93,9 @@ let package = Package(
             ]
         ),
         .target(
-            name: "RFC 2046 Foundation Integration",
+            name: "IETF RFC 2046 Foundation Integration",
             dependencies: [
-                .target(name: "RFC 2046"),
+                .target(name: "IETF RFC 2046"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
                 .product(
@@ -115,9 +115,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 2046 Tests",
+            name: "IETF RFC 2046 Tests",
             dependencies: [
-                .target(name: "RFC 2046"),
+                .target(name: "IETF RFC 2046"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "INCITS 4 1986", package: "incits-4-1986"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
@@ -130,10 +130,10 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 2046 Foundation Integration Tests",
+            name: "IETF RFC 2046 Foundation Integration Tests",
             dependencies: [
-                .target(name: "RFC 2046"),
-                .target(name: "RFC 2046 Foundation Integration"),
+                .target(name: "IETF RFC 2046"),
+                .target(name: "IETF RFC 2046 Foundation Integration"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "RFC 2183", package: "ietf-rfc-2183"),
