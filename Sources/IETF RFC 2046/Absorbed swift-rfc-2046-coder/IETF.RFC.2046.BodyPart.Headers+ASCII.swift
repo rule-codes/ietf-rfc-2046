@@ -2,9 +2,9 @@
     public import ASCII
     public import Binary
     public import Byte
-    import RFC_2045
-    import RFC_2183
-    public import RFC_5322
+    import IETF_RFC_2045
+    import IETF_RFC_2183
+    public import IETF_RFC_5322
 
     extension IETF.RFC.`2046`.BodyPart.Headers: ASCII.Serializable {
 

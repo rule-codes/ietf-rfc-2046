@@ -1,5 +1,5 @@
 import IETF_RFC_2046
-import RFC_2045
+import IETF_RFC_2045
 import Testing
 
 enum `Multipart Boundary Parameter Tests` {}

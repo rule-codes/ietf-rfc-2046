@@ -1,5 +1,5 @@
 public import Byte
-public import RFC_2045
+public import IETF_RFC_2045
 
 extension IETF.RFC.`2046`.Entity {
 

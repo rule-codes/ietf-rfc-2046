@@ -1,7 +1,7 @@
 #if Coder
     import ASCII
     import Byte
-    import RFC_2045
+    import IETF_RFC_2045
     import IETF_RFC_2046
     import Testing
 

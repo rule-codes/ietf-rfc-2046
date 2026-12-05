@@ -1,6 +1,6 @@
-public import RFC_2045
-public import RFC_2183
-public import RFC_5322
+public import IETF_RFC_2045
+public import IETF_RFC_2183
+public import IETF_RFC_5322
 
 extension IETF.RFC.`2046`.BodyPart {
 

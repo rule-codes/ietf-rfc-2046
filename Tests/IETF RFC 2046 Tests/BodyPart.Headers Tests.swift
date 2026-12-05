@@ -1,7 +1,7 @@
 import IETF_RFC_2046
-import RFC_2045
-import RFC_2183
-import RFC_5322
+import IETF_RFC_2045
+import IETF_RFC_2183
+import IETF_RFC_5322
 import Testing
 
 enum `BodyPart.Headers Tests` {}
