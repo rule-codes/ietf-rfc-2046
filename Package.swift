@@ -89,7 +89,7 @@ let package = Package(
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Binary", package: "binary"),
-                .product(name: "RFC 4648", package: "ietf-rfc-4648"),
+                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
             ]
         ),
         .target(
