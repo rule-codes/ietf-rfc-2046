@@ -1,6 +1,6 @@
-public import IETF_RFC_2046
 import IETF_RFC_2045
 import IETF_RFC_2045_Foundation_Integration
+public import IETF_RFC_2046
 
 extension IETF.RFC.`2046`.Multipart: Encodable, Decodable {
 
