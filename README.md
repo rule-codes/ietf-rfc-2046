@@ -1,6 +1,6 @@
 # ietf-rfc-2046
 
-Use this package when you need to build, write or read a MIME multipart body, such as an email with alternatives and attachments or a form upload. Start from `IETF.RFC.`2046`.Multipart` to build and write one, with `IETF.RFC.`2046`.BodyPart` for each part and `IETF.RFC.`2046`.Boundary.random()` for a boundary. To read a whole message whose structure you don't know in advance, start from `IETF.RFC.`2046`.Entity`. For the `Content-Type` value itself, use `IETF.RFC.`2045`.ContentType` from swift-rfc-2045. To compose an email without handling MIME parts yourself, use swift-email-standard. For `Codable`, add the `IETF RFC 2046 Foundation Integration` product.
+Use this package when you need to build, write or read a MIME multipart body, such as an email with alternatives and attachments or a form upload. Start from `IETF.RFC.`2046`.Multipart` to build and write one, with `IETF.RFC.`2046`.BodyPart` for each part and `IETF.RFC.`2046`.Boundary.random()` for a boundary. To read a whole message whose structure you don't know in advance, start from `IETF.RFC.`2046`.Entity`. For the `Content-Type` value itself, use `IETF.RFC.`2045`.ContentType` from ietf-rfc-2045. To compose an email without handling MIME parts yourself, use email. For `Codable`, add the `IETF RFC 2046 Foundation Integration` product.
 
 ## Laws
 
