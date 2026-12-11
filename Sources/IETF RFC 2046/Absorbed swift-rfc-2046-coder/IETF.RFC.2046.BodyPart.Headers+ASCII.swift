@@ -79,7 +79,7 @@
             var contentDisposition: IETF.RFC.`2183`.ContentDisposition?
             var contentType: IETF.RFC.`2045`.ContentType?
             var contentTransferEncoding: IETF.RFC.`2045`.ContentTransferEncoding?
-            var customHeaders: [IETF.RFC.`5322`.Header] = []
+            var customHeaders: IETF.RFC.`5322`.Headers = []
 
             let space = ASCII.Code.space.byte
             let htab = ASCII.Code.htab.byte

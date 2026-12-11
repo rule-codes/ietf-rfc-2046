@@ -12,13 +12,13 @@ extension IETF.RFC.`2046`.BodyPart {
 
         public var contentTransferEncoding: IETF.RFC.`2045`.ContentTransferEncoding?
 
-        public var custom: [IETF.RFC.`5322`.Header]
+        public var custom: IETF.RFC.`5322`.Headers
 
         public init(
             contentDisposition: IETF.RFC.`2183`.ContentDisposition? = nil,
             contentType: IETF.RFC.`2045`.ContentType? = nil,
             contentTransferEncoding: IETF.RFC.`2045`.ContentTransferEncoding? = nil,
-            custom: [IETF.RFC.`5322`.Header] = []
+            custom: IETF.RFC.`5322`.Headers = []
         ) {
             self.contentDisposition = contentDisposition
             self.contentType = contentType

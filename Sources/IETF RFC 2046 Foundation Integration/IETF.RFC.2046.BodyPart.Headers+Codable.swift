@@ -30,7 +30,7 @@ extension IETF.RFC.`2046`.BodyPart.Headers: Encodable, Decodable {
                 IETF.RFC.`2045`.ContentTransferEncoding.self,
                 forKey: .contentTransferEncoding
             ),
-            custom: try container.decodeIfPresent([IETF.RFC.`5322`.Header].self, forKey: .custom) ?? []
+            custom: try container.decodeIfPresent(IETF.RFC.`5322`.Headers.self, forKey: .custom) ?? []
         )
     }
 
