@@ -8,27 +8,21 @@ extension IETF.RFC.`2046`.Boundary {
     public static func random(
         using generator: inout some RandomNumberGenerator
     ) -> Self {
-        let digits: [Character] = [
-            "0", "1", "2", "3", "4", "5", "6", "7",
-            "8", "9", "a", "b", "c", "d", "e", "f",
-        ]
-
-        var hex = ""
-        hex.reserveCapacity(32)
+        var text = "----Part_"
+        text.reserveCapacity(41)
         for _ in 0..<2 {
             var word = generator.next()
             for _ in 0..<8 {
                 let octet = UInt8(truncatingIfNeeded: word)
-                hex.append(digits[Int(octet >> 4)])
-                hex.append(digits[Int(octet & 0x0F)])
+                text.unicodeScalars.append(Self.digit(octet >> 4))
+                text.unicodeScalars.append(Self.digit(octet & 0x0F))
                 word >>= 8
             }
         }
+        return Self(__unchecked: (), rawValue: text)
+    }
 
-        do throws(IETF.RFC.`2046`.Boundary.Error) {
-            return try Self("----Part_\(hex)")
-        } catch {
-            preconditionFailure("A boundary of hexadecimal digits is always valid: \(error)")
-        }
+    static func digit(_ value: UInt8) -> Unicode.Scalar {
+        Unicode.Scalar(value < 10 ? 0x30 + value : 0x57 + value)
     }
 }

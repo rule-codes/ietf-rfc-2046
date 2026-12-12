@@ -57,31 +57,26 @@ extension IETF.RFC.`2046`.Boundary {
 
     public init(_ string: some StringProtocol) throws(Error) {
         let value = String(string)
-        let bytes: [Byte] = value.utf8.map(Byte.init(bitPattern:))
+        let count = value.utf8.count
 
-        guard !bytes.isEmpty else {
+        guard count > 0 else {
             throw Error.empty
         }
 
-        guard bytes.count <= Limits.maxLength else {
-            throw Error.tooLong(bytes.count)
-        }
-
-        let codes: [ASCII.Code]
-        do throws(ASCII.Code.Error) {
-            var built: [ASCII.Code] = []
-            built.reserveCapacity(bytes.count)
-            for byte in bytes {
-                built.append(try ASCII.Code(byte))
-            }
-            codes = built
-        } catch {
-            throw Error.notASCII(value)
+        guard count <= Limits.maxLength else {
+            throw Error.tooLong(count)
         }
 
         var lastCode: ASCII.Code = 0
 
-        for code in codes {
+        for byte in value.utf8 {
+            let code: ASCII.Code
+            do throws(ASCII.Code.Error) {
+                code = try ASCII.Code(Byte(bitPattern: byte))
+            } catch {
+                throw Error.notASCII(value)
+            }
+
             lastCode = code
 
             guard Self.isValidBoundaryCharacter(code) else {
