@@ -41,8 +41,8 @@ extension `IETF.RFC.2046.Multipart Tests` {
                 additionalParameters: [typeParameter: "text/plain; not really"]
             )
             let contentType = try multipart.contentType
-            #expect(contentType.type == "multipart")
-            #expect(contentType.subtype == "related")
+            #expect(contentType.type.description == "multipart")
+            #expect(contentType.subtype.description == "related")
             #expect(contentType.parameters[.boundary] == "simple boundary")
             #expect(contentType.parameters[typeParameter] == "text/plain; not really")
         }

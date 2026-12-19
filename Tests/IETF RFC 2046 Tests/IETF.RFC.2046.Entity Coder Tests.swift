@@ -46,8 +46,8 @@
 
             #expect(IETF.RFC.`2046`.Entity.Test.text(entity["subject"]) == "Invoice for October")
             #expect(IETF.RFC.`2046`.Entity.Test.text(entity["FROM"]) == "a@example.com")
-            #expect(entity.contentType.type == "text")
-            #expect(entity.contentType.subtype == "plain")
+            #expect(entity.contentType.type.description == "text")
+            #expect(entity.contentType.subtype.description == "plain")
             #expect(IETF.RFC.`2046`.Entity.Test.text(entity.content) == "Hello")
         }
 
@@ -86,8 +86,8 @@
             #expect(parts.count == 2)
             #expect(alternatives.count == 2)
             #expect(IETF.RFC.`2046`.Entity.Test.text(alternatives.first?.content) == "Plain body")
-            #expect(alternatives.last?.contentType.subtype == "html")
-            #expect(parts.last?.contentType.subtype == "pdf")
+            #expect(alternatives.last?.contentType.subtype.description == "html")
+            #expect(parts.last?.contentType.subtype.description == "pdf")
             #expect(IETF.RFC.`2046`.Entity.Test.text(parts.last?.content) == "%PDF-1.4\n")
         }
 
@@ -137,7 +137,7 @@
                 "--d--",
             ])
 
-            #expect(IETF.RFC.`2046`.Entity.Test.parts(entity).first?.contentType.type == "message")
+            #expect(IETF.RFC.`2046`.Entity.Test.parts(entity).first?.contentType.type.description == "message")
         }
     }
 
@@ -154,8 +154,8 @@
         func `an invalid content type falls back to text plain`() {
             let entity = IETF.RFC.`2046`.Entity.Test.entity(["Content-Type: ???", "", "x"])
 
-            #expect(entity.contentType.type == "text")
-            #expect(entity.contentType.subtype == "plain")
+            #expect(entity.contentType.type.description == "text")
+            #expect(entity.contentType.subtype.description == "plain")
         }
 
         @Test

@@ -27,8 +27,8 @@
                     ascii: [Byte](utf8: "Content-Type: text/plain; charset=UTF-8")
                 )
 
-                #expect(headers.contentType?.type == "text")
-                #expect(headers.contentType?.subtype == "plain")
+                #expect(headers.contentType?.type.description == "text")
+                #expect(headers.contentType?.subtype.description == "plain")
             }
 
             @Test
@@ -117,8 +117,8 @@
                     ascii: [Byte](utf8: "Content-Type: multipart/mixed;\r\n boundary=abc123\r\n")
                 )
 
-                #expect(headers.contentType?.type == "multipart")
-                #expect(headers.contentType?.subtype == "mixed")
+                #expect(headers.contentType?.type.description == "multipart")
+                #expect(headers.contentType?.subtype.description == "mixed")
                 #expect(headers.contentType?.parameters[.boundary] == "abc123")
             }
 
@@ -214,8 +214,8 @@
                 let original = IETF.RFC.`2046`.BodyPart.Headers(contentType: .textPlainUTF8)
                 let parsed = try IETF.RFC.`2046`.BodyPart.Headers(ascii: [Byte](original))
 
-                #expect(parsed.contentType?.type == "text")
-                #expect(parsed.contentType?.subtype == "plain")
+                #expect(parsed.contentType?.type.description == "text")
+                #expect(parsed.contentType?.subtype.description == "plain")
             }
 
             @Test
@@ -291,8 +291,8 @@
                 var headers = IETF.RFC.`2046`.BodyPart.Headers()
                 headers[.contentType] = "text/html"
 
-                #expect(headers.contentType?.type == "text")
-                #expect(headers.contentType?.subtype == "html")
+                #expect(headers.contentType?.type.description == "text")
+                #expect(headers.contentType?.subtype.description == "html")
             }
 
             @Test

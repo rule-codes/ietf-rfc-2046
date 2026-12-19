@@ -78,8 +78,8 @@
                     binary: [Byte](utf8: "Content-Type: text/plain\r\n\r\nHello!")
                 )
 
-                #expect(part.contentType?.type == "text")
-                #expect(part.contentType?.subtype == "plain")
+                #expect(part.contentType?.type.description == "text")
+                #expect(part.contentType?.subtype.description == "plain")
                 #expect(part.content.description == "Hello!")
             }
 
@@ -96,7 +96,7 @@
             func `Parse body part with headers only`() throws {
                 let part = try IETF.RFC.`2046`.BodyPart(binary: [Byte](utf8: "Content-Type: text/plain"))
 
-                #expect(part.contentType?.type == "text")
+                #expect(part.contentType?.type.description == "text")
                 #expect(part.content.description.isEmpty)
             }
 
