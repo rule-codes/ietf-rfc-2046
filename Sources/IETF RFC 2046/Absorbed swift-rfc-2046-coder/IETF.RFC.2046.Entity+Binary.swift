@@ -83,7 +83,7 @@
             depth: Int
         ) -> IETF.RFC.`2046`.Entity.Body {
             guard depth < depthLimit else { return .discrete(content) }
-            switch (contentType.type.lowercased(), contentType.subtype.lowercased(), contentType.boundary) {
+            switch (contentType.type.rawValue.lowercased(), contentType.subtype.rawValue.lowercased(), contentType.boundary) {
             case ("multipart", let subtype, let boundary?):
                 let regions = IETF.RFC.`2046`.Multipart.regions(content, boundary: [Byte](utf8: boundary))
                 let inner: IETF.RFC.`2045`.ContentType = subtype == "digest" ? message : .textPlain
