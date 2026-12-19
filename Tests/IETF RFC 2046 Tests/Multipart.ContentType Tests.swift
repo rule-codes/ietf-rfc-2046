@@ -40,7 +40,7 @@ extension `IETF.RFC.2046.Multipart Tests` {
                 boundary: boundary,
                 additionalParameters: [typeParameter: "text/plain; not really"]
             )
-            let contentType = multipart.contentType
+            let contentType = try multipart.contentType
             #expect(contentType.type == "multipart")
             #expect(contentType.subtype == "related")
             #expect(contentType.parameters[.boundary] == "simple boundary")

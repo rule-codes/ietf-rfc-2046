@@ -60,7 +60,7 @@ extension `Boundary random Tests`.`Boundary.random` {
                 boundary: boundary
             )
 
-            #expect(multipart.contentType.parameters[.boundary] == boundary.rawValue)
+            #expect(try multipart.contentType.parameters[.boundary] == boundary.rawValue)
             #expect(!boundary.description.contains("\""))
         }
 

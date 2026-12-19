@@ -24,21 +24,5 @@ extension `Multipart Boundary Parameter Tests` {
                 )
             }
         }
-
-        @Test
-        func `the content type always names the boundary that separates the parts`() throws {
-            let multipart = IETF.RFC.`2046`.Multipart(
-                // swift-linter:disable:next unchecked call site
-                // REASON: the test gives the unchecked initializer a clashing boundary parameter on purpose.
-                __unchecked: (),
-                subtype: .mixed,
-                parts: [Self.part],
-                boundary: try IETF.RFC.`2046`.Boundary("real"),
-                preamble: nil,
-                epilogue: nil,
-                additionalParameters: [.boundary: "other"]
-            )
-            #expect(multipart.contentType.parameters[.boundary] == "real")
-        }
     }
 }

@@ -78,17 +78,20 @@ extension IETF.RFC.`2046`.Multipart {
     }
 
     public var contentType: IETF.RFC.`2045`.ContentType {
-        var parameters: [IETF.RFC.`2045`.Parameter.Name: String] = [.boundary: boundary.description]
+        get throws(Error) {
+            var parameters: [IETF.RFC.`2045`.Parameter.Name: String] = [.boundary: boundary.description]
 
-        parameters.merge(additionalParameters) { current, _ in current }
+            parameters.merge(additionalParameters) { current, _ in current }
 
-        return IETF.RFC.`2045`.ContentType(
-            // swift-linter:disable:next unchecked call site
-            // REASON: a subtype is any non-empty text, not always an RFC 2045 token, and this property cannot throw.
-            __unchecked: (),
-            type: "multipart",
-            subtype: subtype.description,
-            parameters: parameters
-        )
+            do throws(IETF.RFC.`2045`.ContentType.Error) {
+                return try IETF.RFC.`2045`.ContentType(
+                    type: "multipart",
+                    subtype: subtype.description,
+                    parameters: parameters
+                )
+            } catch {
+                throw Error.invalidSubtype(subtype.description)
+            }
+        }
     }
 }
