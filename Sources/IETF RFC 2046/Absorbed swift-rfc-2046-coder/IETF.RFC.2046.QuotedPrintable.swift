@@ -12,15 +12,21 @@
             let equals = ASCII.Code.equalsSign.byte
             let cr = ASCII.Code.cr.byte
             let lf = ASCII.Code.lf.byte
-            let hexDigits: [Byte] = [Byte](utf8: "0123456789ABCDEF")
+            func isLiteral(_ byte: Byte) -> Bool {
+                (33...126).contains(byte.bitPattern) && byte != equals
+            }
 
+            func hexDigit(_ value: UInt8) -> Byte {
+                Byte(bitPattern: value < 10 ? 0x30 + value : 0x37 + value)
+            }
+
+            let count = bytes.reduce(0) { $0 + (isLiteral($1) ? 1 : 3) }
             var output: [Byte] = []
-            output.reserveCapacity(bytes.count + bytes.count / 3)
+            output.reserveCapacity(count + count / 73 * 3)
             var lineLength = 0
 
             for byte in bytes {
-                let isLiteral = (33...126).contains(byte.bitPattern) && byte != equals
-                let tokenLength = isLiteral ? 1 : 3
+                let tokenLength = isLiteral(byte) ? 1 : 3
 
                 if lineLength + tokenLength > 75 {
                     output.append(equals)
@@ -29,12 +35,12 @@
                     lineLength = 0
                 }
 
-                if isLiteral {
+                if tokenLength == 1 {
                     output.append(byte)
                 } else {
                     output.append(equals)
-                    output.append(hexDigits[Int(byte.bitPattern >> 4)])
-                    output.append(hexDigits[Int(byte.bitPattern & 0x0F)])
+                    output.append(hexDigit(byte.bitPattern >> 4))
+                    output.append(hexDigit(byte.bitPattern & 0x0F))
                 }
                 lineLength += tokenLength
             }

@@ -207,6 +207,20 @@
         }
 
         @Test
+        func `a field name past ASCII, as long as the name looked for, is another field`() {
+            let entity = IETF.RFC.`2046`.Entity.Test.entity([
+                "Contént-Typ: text/html",
+                "CONTENT-TRANSFER-éNCODIN: base64",
+                "",
+                "YQ==",
+            ])
+
+            #expect(entity.contentType.subtype.description == "plain")
+            #expect(entity.transferEncoding == nil)
+            #expect(IETF.RFC.`2046`.Entity.Test.text(entity["contént-typ"]) == "text/html")
+        }
+
+        @Test
         func `an empty input has no fields and an empty body`() {
             let entity = IETF.RFC.`2046`.Entity(binary: [Byte]())
 

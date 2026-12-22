@@ -39,67 +39,54 @@
 
         public init(_ multipart: IETF.RFC.`2046`.Multipart) {
             self = []
+            let delimiterCount = multipart.boundary.description.utf8.count + 6
+            reserveCapacity(
+                (multipart.preamble.map { $0.utf8.count + 4 } ?? 0)
+                    + multipart.parts.reduce(delimiterCount) { $0 + delimiterCount + 2 + $1.content.bytes.count }
+                    + (multipart.epilogue.map { $0.utf8.count + 2 } ?? 0)
+            )
             IETF.RFC.`2046`.Multipart.serialize(multipart, into: &self)
         }
     }
 
     extension IETF.RFC.`2046`.Multipart {
 
-        static func isDelimiterLine(
-            _ line: ArraySlice<Byte>,
-            delimiter: [Byte]
-        ) -> Bool {
-            guard line.count >= delimiter.count,
-                line.prefix(delimiter.count).elementsEqual(delimiter)
-            else { return false }
-            let space = ASCII.Code.space.byte
-            let htab = ASCII.Code.htab.byte
-            return line.dropFirst(delimiter.count).allSatisfy { $0 == space || $0 == htab }
+        enum Delimiter {
+            case interior
+            case final
         }
 
-        static func bodyPart(fromRegion region: [Byte]) throws(Error) -> IETF.RFC.`2046`.BodyPart {
-            let cr = ASCII.Code.cr.byte
-            let lf = ASCII.Code.lf.byte
-
-            var headerEnd = region.endIndex
-            var contentStart = region.endIndex
-            var index = region.startIndex
-            while index < region.endIndex {
-                let lineStart = index
-                var lineEnd = index
-                while lineEnd < region.endIndex, region[lineEnd] != cr, region[lineEnd] != lf {
-                    lineEnd += 1
-                }
-                var next = lineEnd
-                if next < region.endIndex {
-                    if region[next] == cr {
-                        next += 1
-                        if next < region.endIndex, region[next] == lf { next += 1 }
-                    } else {
-                        next += 1
-                    }
-                }
-                if lineStart == lineEnd {
-                    headerEnd = lineStart
-                    contentStart = next
-                    break
-                }
-                index = next
+        static func delimiter(_ line: ArraySlice<Byte>, boundary: String) -> Delimiter? {
+            let hyphen = ASCII.Code.hyphen.byte
+            var rest = line
+            guard rest.popFirst() == hyphen, rest.popFirst() == hyphen else { return nil }
+            for unit in boundary.utf8 {
+                guard rest.popFirst()?.bitPattern == unit else { return nil }
             }
+            if Self.isPadding(rest) { return .interior }
+            guard rest.popFirst() == hyphen, rest.popFirst() == hyphen else { return nil }
+            return Self.isPadding(rest) ? .final : nil
+        }
+
+        private static func isPadding(_ bytes: ArraySlice<Byte>) -> Bool {
+            bytes.allSatisfy { $0 == ASCII.Code.space.byte || $0 == ASCII.Code.htab.byte }
+        }
+
+        static func bodyPart(fromRegion region: ArraySlice<Byte>) throws(Error) -> IETF.RFC.`2046`.BodyPart {
+            let blank = Lines(region).first(where: \.isEmpty)
+            let headerEnd = blank?.startIndex ?? region.endIndex
+            let contentStart = Lines.next(after: headerEnd, in: region)
 
             let headers: IETF.RFC.`2046`.BodyPart.Headers
             do throws(IETF.RFC.`2046`.BodyPart.Headers.Error) {
                 headers = try IETF.RFC.`2046`.BodyPart.Headers(
-                    ascii: [Byte](region[region.startIndex..<headerEnd])
+                    lines: region[..<headerEnd]
                 )
             } catch {
                 throw Error.invalidBodyPart("Headers: \(error)")
             }
 
-            let contentBytes: [Byte] =
-                contentStart < region.endIndex
-                ? [Byte](region[contentStart...])
-                : []
+            let contentBytes = [Byte](region[contentStart...])
 
             guard
                 let decoded = IETF.RFC.`2046`.BodyPart.Content.decoding(
@@ -122,8 +109,9 @@
             boundary: IETF.RFC.`2046`.Boundary,
             subtype: IETF.RFC.`2046`.Multipart.Subtype = .mixed
         ) throws(Error) where Bytes.Element == Byte {
-            let regions = Self.regions([Byte](input), boundary: [Byte](boundary))
+            let regions = Self.regions([Byte](input)[...], boundary: boundary.description)
             var parts: [IETF.RFC.`2046`.BodyPart] = []
+            parts.reserveCapacity(regions.parts.count)
             for region in regions.parts {
                 parts.append(try Self.bodyPart(fromRegion: region))
             }
@@ -137,89 +125,49 @@
         }
 
         static func regions(
-            _ bytes: [Byte],
-            boundary: [Byte]
-        ) -> (preamble: [Byte]?, parts: [[Byte]], epilogue: [Byte]?) {
-            var delimiter: [Byte] = [Byte](utf8: "--")
-            delimiter.append(contentsOf: boundary)
-
-            var finalDelimiter: [Byte] = delimiter
-            finalDelimiter.append(contentsOf: [Byte](utf8: "--"))
-
-            var parts: [[Byte]] = []
-            var preambleBytes: [Byte]?
-            var epilogueBytes: [Byte]?
+            _ bytes: ArraySlice<Byte>,
+            boundary: String
+        ) -> (preamble: ArraySlice<Byte>?, parts: [ArraySlice<Byte>], epilogue: ArraySlice<Byte>?) {
+            var parts: [ArraySlice<Byte>] = []
+            var preamble: ArraySlice<Byte>?
 
             var regionStart = bytes.startIndex
             var previousContentEnd = bytes.startIndex
             var sawFirstDelimiter = false
-            var inPart = false
-            var epilogueStart: Int?
 
-            var index = bytes.startIndex
-            let cr = ASCII.Code.cr.byte
-            let lf = ASCII.Code.lf.byte
-
-            while index < bytes.endIndex {
-                let lineStart = index
-                var contentEnd = index
-                while contentEnd < bytes.endIndex, bytes[contentEnd] != cr, bytes[contentEnd] != lf {
-                    contentEnd += 1
-                }
-                var next = contentEnd
-                if next < bytes.endIndex {
-                    if bytes[next] == cr {
-                        next += 1
-                        if next < bytes.endIndex, bytes[next] == lf { next += 1 }
-                    } else {
-                        next += 1
-                    }
+            for line in Lines(bytes) {
+                guard let delimiter = Self.delimiter(line, boundary: boundary) else {
+                    previousContentEnd = line.endIndex
+                    continue
                 }
 
-                let line = bytes[lineStart..<contentEnd]
-                let isInterior = Self.isDelimiterLine(line, delimiter: delimiter)
-                let isFinal = !isInterior && Self.isDelimiterLine(line, delimiter: finalDelimiter)
-
-                if isInterior || isFinal {
-
-                    let region = [Byte](bytes[regionStart..<previousContentEnd])
-                    if !sawFirstDelimiter {
-                        preambleBytes = region.isEmpty ? nil : region
-                        sawFirstDelimiter = true
-                    } else if inPart {
-                        parts.append(region)
-                    }
-                    if isFinal {
-                        inPart = false
-                        epilogueStart = next
-                        break
-                    }
-                    inPart = true
-                    regionStart = next
-                    previousContentEnd = next
+                let region = bytes[regionStart..<previousContentEnd]
+                if sawFirstDelimiter {
+                    parts.append(region)
                 } else {
-                    previousContentEnd = contentEnd
+                    preamble = region.isEmpty ? nil : region
+                    sawFirstDelimiter = true
                 }
-                index = next
-            }
 
-            if inPart {
-                parts.append([Byte](bytes[regionStart..<previousContentEnd]))
-            }
-
-            if let start = epilogueStart, start < bytes.endIndex {
-                var end = bytes.endIndex
-                if end > start, bytes[end - 1] == lf {
-                    end -= 1
-                    if end > start, bytes[end - 1] == cr { end -= 1 }
-                } else if end > start, bytes[end - 1] == cr {
-                    end -= 1
+                let next = Lines.next(after: line.endIndex, in: bytes)
+                if delimiter == .final {
+                    return (preamble, parts, Self.epilogue(bytes[next...]))
                 }
-                let region = [Byte](bytes[start..<end])
-                epilogueBytes = region.isEmpty ? nil : region
+                regionStart = next
+                previousContentEnd = next
             }
 
-            return (preambleBytes, parts, epilogueBytes)
+            if sawFirstDelimiter {
+                parts.append(bytes[regionStart..<previousContentEnd])
+            }
+            return (preamble, parts, nil)
+        }
+
+        private static func epilogue(_ bytes: ArraySlice<Byte>) -> ArraySlice<Byte>? {
+            var region = bytes
+            if region.last == ASCII.Code.lf.byte { region.removeLast() }
+            if region.last == ASCII.Code.cr.byte { region.removeLast() }
+            return region.isEmpty ? nil : region
         }
     }
 #endif

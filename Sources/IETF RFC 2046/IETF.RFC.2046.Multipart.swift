@@ -79,9 +79,8 @@ extension IETF.RFC.`2046`.Multipart {
 
     public var contentType: IETF.RFC.`2045`.ContentType {
         get throws(Error) {
-            var parameters: [IETF.RFC.`2045`.Parameter.Name: String] = [.boundary: boundary.description]
-
-            parameters.merge(additionalParameters) { current, _ in current }
+            var parameters = additionalParameters
+            parameters[.boundary] = boundary.description
 
             do throws(IETF.RFC.`2045`.ContentType.Error) {
                 return try IETF.RFC.`2045`.ContentType(

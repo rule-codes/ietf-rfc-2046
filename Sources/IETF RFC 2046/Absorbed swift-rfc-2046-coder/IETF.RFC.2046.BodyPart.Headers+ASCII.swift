@@ -76,70 +76,63 @@
 
         public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
         where Bytes.Element == Byte {
-            var contentDisposition: IETF.RFC.`2183`.ContentDisposition?
-            var contentType: IETF.RFC.`2045`.ContentType?
-            var contentTransferEncoding: IETF.RFC.`2045`.ContentTransferEncoding?
-            var customHeaders: IETF.RFC.`5322`.Headers = []
+            try self.init(lines: [Byte](bytes)[...])
+        }
+
+        init(lines bytes: ArraySlice<Byte>) throws(Error) {
+            self.init()
 
             let space = ASCII.Code.space.byte
             let htab = ASCII.Code.htab.byte
-            var logicalLines: [[Byte]] = []
-            for line in Lines.split([Byte](bytes)) where !line.isEmpty {
-                if let first = line.first, first == space || first == htab,
-                    !logicalLines.isEmpty
-                {
-                    logicalLines[logicalLines.endIndex - 1].append(contentsOf: line)
+            var logicalLine: ArraySlice<Byte> = []
+            for line in Lines(bytes) where !line.isEmpty {
+                if !logicalLine.isEmpty, line.first == space || line.first == htab {
+                    logicalLine.append(contentsOf: line)
                 } else {
-                    logicalLines.append([Byte](line))
+                    try self.read(logicalLine)
+                    logicalLine = line
                 }
             }
+            try self.read(logicalLine)
+        }
 
-            for line in logicalLines {
+        private mutating func read(_ line: ArraySlice<Byte>) throws(Error) {
+            guard !line.isEmpty else { return }
 
-                let header: IETF.RFC.`5322`.Header
-                do throws(IETF.RFC.`5322`.Header.Error) {
-                    header = try IETF.RFC.`5322`.Header(ascii: line)
+            let header: IETF.RFC.`5322`.Header
+            do throws(IETF.RFC.`5322`.Header.Error) {
+                header = try IETF.RFC.`5322`.Header(ascii: line)
+            } catch {
+                throw Error.invalidHeaderLine(String(decoding: line, as: UTF8.self))
+            }
+
+            let valueBytes = header.value.description.utf8.lazy.map(Byte.init(bitPattern:))
+
+            switch header.name {
+            case .contentDisposition:
+                do throws(IETF.RFC.`2183`.ContentDisposition.Error) {
+                    contentDisposition = try IETF.RFC.`2183`.ContentDisposition(ascii: valueBytes)
                 } catch {
-                    throw Error.invalidHeaderLine(String(decoding: line, as: UTF8.self))
+                    contentDisposition = nil
                 }
 
-                let valueBytes: [Byte] = [Byte](utf8: header.value.rawValue)
-
-                switch header.name {
-                case .contentDisposition:
-                    do throws(IETF.RFC.`2183`.ContentDisposition.Error) {
-                        contentDisposition = try IETF.RFC.`2183`.ContentDisposition(ascii: valueBytes)
-                    } catch {
-                        contentDisposition = nil
-                    }
-
-                case .contentType:
-                    do throws(IETF.RFC.`2045`.ContentType.Error) {
-                        contentType = try IETF.RFC.`2045`.ContentType(ascii: valueBytes)
-                    } catch {
-                        contentType = nil
-                    }
-
-                case .contentTransferEncoding:
-                    do throws(IETF.RFC.`2045`.ContentTransferEncoding.Error) {
-                        contentTransferEncoding = try IETF.RFC.`2045`.ContentTransferEncoding(
-                            ascii: valueBytes
-                        )
-                    } catch {
-                        contentTransferEncoding = nil
-                    }
-
-                default:
-                    customHeaders.append(header)
+            case .contentType:
+                do throws(IETF.RFC.`2045`.ContentType.Error) {
+                    contentType = try IETF.RFC.`2045`.ContentType(ascii: valueBytes)
+                } catch {
+                    contentType = nil
                 }
+
+            case .contentTransferEncoding:
+                do throws(IETF.RFC.`2045`.ContentTransferEncoding.Error) {
+                    contentTransferEncoding = try IETF.RFC.`2045`.ContentTransferEncoding(ascii: valueBytes)
+                } catch {
+                    contentTransferEncoding = nil
+                }
+
+            default:
+                custom.append(header)
             }
-
-            self.init(
-                contentDisposition: contentDisposition,
-                contentType: contentType,
-                contentTransferEncoding: contentTransferEncoding,
-                custom: customHeaders
-            )
         }
     }
 

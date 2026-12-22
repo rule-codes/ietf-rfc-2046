@@ -18,8 +18,7 @@
     extension [Byte] {
 
         public init(_ content: IETF.RFC.`2046`.BodyPart.Content) {
-            self = []
-            IETF.RFC.`2046`.BodyPart.Content.serialize(content, into: &self)
+            self = content.rawValue
         }
     }
 

@@ -7,12 +7,11 @@
 
         public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
         where Bytes.Element == Byte {
-            for byte in bytes {
-                guard byte.bitPattern < 0x80 else {
-                    throw Error.notASCII(String(decoding: bytes, as: UTF8.self))
-                }
+            let text = String(decoding: bytes, as: UTF8.self)
+            guard text.utf8.allSatisfy({ $0 < 0x80 }) else {
+                throw Error.notASCII(text)
             }
-            try self.init(String(decoding: bytes, as: UTF8.self))
+            try self.init(text)
         }
     }
 

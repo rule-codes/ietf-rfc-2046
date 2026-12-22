@@ -36,48 +36,22 @@
 
         public init<Bytes: Swift::Collection>(binary bytes: Bytes) throws(Error)
         where Bytes.Element == Byte {
-            let byteArray = [Byte](bytes)
-
-            let doubleCrlf: [Byte] = [
-                ASCII.Code.cr.byte, ASCII.Code.lf.byte,
-                ASCII.Code.cr.byte, ASCII.Code.lf.byte,
-            ]
-            let doubleLf: [Byte] = [ASCII.Code.lf.byte, ASCII.Code.lf.byte]
-
-            var headerEndIndex: Int?
-            var contentStartIndex: Int?
-
-            if let index = Lines.firstIndex(of: doubleCrlf, in: byteArray) {
-                headerEndIndex = index
-                contentStartIndex = index + doubleCrlf.count
-            } else if let index = Lines.firstIndex(of: doubleLf, in: byteArray) {
-                headerEndIndex = index
-                contentStartIndex = index + doubleLf.count
-            }
-
-            guard let headerEnd = headerEndIndex, let contentStart = contentStartIndex else {
-
-                let headers: Headers
-                do throws(Headers.Error) {
-                    headers = try Headers(ascii: byteArray)
-                } catch {
-                    throw Error.invalidHeaders("\(error)")
-                }
-                self.init(headers: headers, content: Content([]))
-                return
-            }
+            let bytes = [Byte](bytes)
+            let separator = Self.separator(in: bytes)
 
             let headers: Headers
             do throws(Headers.Error) {
-                headers = try Headers(ascii: [Byte](byteArray[..<headerEnd]))
+                headers = try Headers(lines: bytes[..<(separator?.lowerBound ?? bytes.endIndex)])
             } catch {
                 throw Error.invalidHeaders("\(error)")
             }
 
-            let contentBytes: [Byte] =
-                contentStart < byteArray.count
-                ? [Byte](byteArray[contentStart...])
-                : []
+            guard let separator else {
+                self.init(headers: headers, content: Content([]))
+                return
+            }
+
+            let contentBytes = [Byte](bytes[separator.upperBound...])
 
             guard
                 let decoded = Content.decoding(
@@ -91,6 +65,17 @@
             }
 
             self.init(headers: headers, content: Content(decoded))
+        }
+
+        private static func separator(in bytes: [Byte]) -> Range<Int>? {
+            let cr = ASCII.Code.cr.byte
+            let lf = ASCII.Code.lf.byte
+            let crlfs = bytes.indices.dropLast(3).first { index in
+                bytes[index] == cr && bytes[index + 1] == lf && bytes[index + 2] == cr && bytes[index + 3] == lf
+            }
+            if let crlfs { return crlfs..<(crlfs + 4) }
+            let lfs = bytes.indices.dropLast().first { bytes[$0] == lf && bytes[$0 + 1] == lf }
+            return lfs.map { $0..<($0 + 2) }
         }
     }
 #endif

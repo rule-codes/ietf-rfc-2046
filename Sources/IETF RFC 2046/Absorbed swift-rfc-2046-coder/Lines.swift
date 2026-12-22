@@ -2,56 +2,34 @@
     import ASCII
     import Byte
 
-    enum Lines {
+    struct Lines: Swift::Sequence, Swift::IteratorProtocol {
+        private var rest: ArraySlice<Byte>
+
+        init(_ bytes: ArraySlice<Byte>) {
+            self.rest = bytes
+        }
     }
 
     extension Lines {
-        static func split(_ bytes: [Byte]) -> [ArraySlice<Byte>] {
-            let cr = ASCII.Code.cr.byte
-            let lf = ASCII.Code.lf.byte
+        mutating func next() -> ArraySlice<Byte>? {
+            guard !rest.isEmpty else { return nil }
+            let end = Self.end(in: rest)
+            let line = rest[..<end]
+            rest = rest[Self.next(after: end, in: rest)...]
+            return line
+        }
+    }
 
-            var result: [ArraySlice<Byte>] = []
-            var lineStart = bytes.startIndex
-            var index = bytes.startIndex
-
-            while index < bytes.endIndex {
-                let byte = bytes[index]
-                if byte == cr {
-                    result.append(bytes[lineStart..<index])
-                    let next = bytes.index(after: index)
-                    index =
-                        next < bytes.endIndex && bytes[next] == lf
-                        ? bytes.index(after: next)
-                        : next
-                    lineStart = index
-                } else if byte == lf {
-                    result.append(bytes[lineStart..<index])
-                    index = bytes.index(after: index)
-                    lineStart = index
-                } else {
-                    index = bytes.index(after: index)
-                }
-            }
-
-            if lineStart < bytes.endIndex {
-                result.append(bytes[lineStart..<bytes.endIndex])
-            }
-            return result
+    extension Lines {
+        static func end(in bytes: ArraySlice<Byte>) -> Int {
+            bytes.firstIndex { $0 == ASCII.Code.cr.byte || $0 == ASCII.Code.lf.byte } ?? bytes.endIndex
         }
 
-        static func firstIndex(of pattern: [Byte], in bytes: [Byte]) -> Int? {
-            guard !pattern.isEmpty, bytes.count >= pattern.count else { return nil }
-
-            var start = bytes.startIndex
-            let limit = bytes.endIndex - pattern.count
-
-            while start <= limit {
-                if bytes[start..<(start + pattern.count)].elementsEqual(pattern) {
-                    return start
-                }
-                start += 1
-            }
-            return nil
+        static func next(after end: Int, in bytes: ArraySlice<Byte>) -> Int {
+            guard end < bytes.endIndex else { return end }
+            let next = end + 1
+            return bytes[end] == ASCII.Code.cr.byte && next < bytes.endIndex && bytes[next] == ASCII.Code.lf.byte
+                ? next + 1 : next
         }
     }
 #endif
