@@ -1,3 +1,4 @@
+import IETF_RFC_2045
 import Testing
 
 @testable import IETF_RFC_2046
@@ -26,5 +27,13 @@ extension IETF.RFC.`2046`.Multipart {
             #expect(multipart.subtype == .mixed)
             #expect(multipart.parts.count == 2)
         }
+    }
+}
+
+extension IETF.RFC.`2046`.Multipart.Convenience {
+    @Test
+    func `a multipart declares 8bit only when a part needs it`() throws {
+        #expect(try IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "b").transferEncoding == .sevenBit)
+        #expect(try IETF.RFC.`2046`.Multipart.alternative(textContent: "é", htmlContent: "b").transferEncoding == .eightBit)
     }
 }

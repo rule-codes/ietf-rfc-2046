@@ -25,7 +25,17 @@
             output.reserveCapacity(count + count / 73 * 3)
             var lineLength = 0
 
-            for byte in bytes {
+            var index = bytes.startIndex
+            while index < bytes.endIndex {
+                let byte = bytes[index]
+                index += 1
+                if byte == cr, index < bytes.endIndex, bytes[index] == lf {
+                    index += 1
+                    output.append(cr)
+                    output.append(lf)
+                    lineLength = 0
+                    continue
+                }
                 let tokenLength = isLiteral(byte) ? 1 : 3
 
                 if lineLength + tokenLength > 75 {

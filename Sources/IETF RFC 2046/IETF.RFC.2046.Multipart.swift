@@ -1,3 +1,4 @@
+import Byte
 public import IETF_RFC_2045
 
 extension IETF.RFC.`2046` {
@@ -75,6 +76,20 @@ extension IETF.RFC.`2046`.Multipart {
                 && byte != UInt8(ascii: "\"")
                 && byte != UInt8(ascii: "\\")
         }
+    }
+
+    public var transferEncoding: IETF.RFC.`2045`.ContentTransferEncoding {
+        var holdsEightBit = [preamble, epilogue].contains { $0?.utf8.contains { $0 >= 0x80 } ?? false }
+        for part in parts {
+            switch part.transferEncoding {
+            case .base64, .quotedPrintable: continue
+            case .binary: return .binary
+
+            case .sevenBit, .eightBit, nil:
+                if part.content.bytes.contains(where: { $0.bitPattern >= 0x80 }) { holdsEightBit = true }
+            }
+        }
+        return holdsEightBit ? .eightBit : .sevenBit
     }
 
     public var contentType: IETF.RFC.`2045`.ContentType {

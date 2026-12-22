@@ -1,3 +1,4 @@
+import Byte
 public import IETF_RFC_2045
 
 extension IETF.RFC.`2046` {
@@ -21,12 +22,13 @@ extension IETF.RFC.`2046`.BodyPart {
         contentType: IETF.RFC.`2045`.ContentType,
         text: some StringProtocol
     ) {
+        let content = Content(text: text.utf8.lazy.map(Byte.init(bitPattern:)))
         self.init(
             headers: Headers(
                 contentType: contentType,
-                contentTransferEncoding: .eightBit
+                contentTransferEncoding: content.textTransferEncoding == .quotedPrintable ? .quotedPrintable : .eightBit
             ),
-            content: Content(text)
+            content: content
         )
     }
 }

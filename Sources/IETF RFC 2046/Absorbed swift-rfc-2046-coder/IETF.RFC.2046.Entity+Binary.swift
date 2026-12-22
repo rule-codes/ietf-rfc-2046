@@ -63,6 +63,14 @@
             do throws(IETF.RFC.`2045`.ContentType.Error) {
                 return try IETF.RFC.`2045`.ContentType(ascii: value)
             } catch {
+                return recovered(value)
+            }
+        }
+
+        private static func recovered(_ value: [Byte]) -> IETF.RFC.`2045`.ContentType {
+            do throws(IETF.RFC.`2045`.ContentType.Error) {
+                return try IETF.RFC.`2045`.ContentType(recovering: value)
+            } catch {
                 return .textPlain
             }
         }

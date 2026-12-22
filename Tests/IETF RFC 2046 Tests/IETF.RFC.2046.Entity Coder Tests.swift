@@ -228,4 +228,13 @@
             #expect(entity.body == .discrete([]))
         }
     }
+
+    extension IETF.RFC.`2046`.Entity.Test.`Edge Case` {
+        @Test
+        func `a content type with raw UTF-8 in a parameter keeps its media type`() {
+            let entity = IETF.RFC.`2046`.Entity(binary: [Byte](utf8: "Content-Type: application/pdf; name=\"café.pdf\"\r\n\r\nx"))
+
+            #expect(!entity.contentType.isText)
+        }
+    }
 #endif

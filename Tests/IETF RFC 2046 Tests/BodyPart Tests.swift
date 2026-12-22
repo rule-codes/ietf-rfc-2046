@@ -106,3 +106,25 @@ extension `BodyPart Tests` {
         }
     }
 }
+
+extension `BodyPart Tests` {
+    @Suite
+    struct `BodyPart Content - Text as it is sent` {
+        @Test
+        func `line breaks become CRLF`() {
+            let content = IETF.RFC.`2046`.BodyPart.Content(text: [Byte](utf8: "a\nb\rc\r\nd\n\ne"))
+
+            #expect(content.rawValue == [Byte](utf8: "a\r\nb\r\nc\r\nd\r\n\r\ne"))
+        }
+
+        @Test
+        func `the transfer encoding follows the octets and the longest line`() {
+            typealias Content = IETF.RFC.`2046`.BodyPart.Content
+
+            #expect(Content("a").textTransferEncoding == .sevenBit)
+            #expect(Content("é").textTransferEncoding == .eightBit)
+            #expect(Content(String(repeating: "a", count: 998) + "\r\nb").textTransferEncoding == .sevenBit)
+            #expect(Content(String(repeating: "a", count: 999)).textTransferEncoding == .quotedPrintable)
+        }
+    }
+}

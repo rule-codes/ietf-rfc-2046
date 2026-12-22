@@ -50,4 +50,16 @@
             }
         }
     }
+
+    extension `QuotedPrintable Tests` {
+        @Suite
+        struct `Quoted-printable line breaks` {
+            @Test
+            func `quoted-printable keeps a CRLF as a line break`() {
+                let encoded = IETF.RFC.`2046`.QuotedPrintable.encode([Byte](utf8: "a\r\nb\n"))
+
+                #expect(encoded == [Byte](utf8: "a\r\nb=0A"))
+            }
+        }
+    }
 #endif
