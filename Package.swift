@@ -119,7 +119,6 @@ let package = Package(
             dependencies: [
                 .target(name: "IETF RFC 2046"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "INCITS 4 1986", package: "incits-4-1986"),
                 .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
                 .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
