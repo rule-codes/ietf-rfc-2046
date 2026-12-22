@@ -98,14 +98,6 @@ extension IETF.RFC.`2046`.Boundary {
 
 extension IETF.RFC.`2046`.Boundary: Hashable {
 
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue)
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rawValue == rhs.rawValue
-    }
-
     public static func == (lhs: Self, rhs: String) -> Bool {
         lhs.rawValue == rhs
     }

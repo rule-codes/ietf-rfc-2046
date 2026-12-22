@@ -59,9 +59,7 @@
                     transferEncoding: headers.contentTransferEncoding
                 )
             else {
-                throw Error.invalidTransferEncodedContent(
-                    "content is not valid \(headers.contentTransferEncoding.map { String(decoding: [Byte]($0), as: UTF8.self) } ?? "raw")"
-                )
+                throw Error.invalidTransferEncodedContent(IETF.RFC.`2046`.BodyPart.Content.invalid(headers.contentTransferEncoding))
             }
 
             self.init(headers: headers, content: Content(decoded))

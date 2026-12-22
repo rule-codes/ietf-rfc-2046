@@ -2,7 +2,7 @@ public import INCITS_4_1986
 
 extension IETF.RFC.`2046`.Boundary {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
 
         case empty
 
@@ -38,3 +38,5 @@ extension IETF.RFC.`2046`.Boundary.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`2046`.Boundary.Error: Swift.Hashable {}

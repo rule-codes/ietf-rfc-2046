@@ -6,7 +6,7 @@
     extension IETF.RFC.`2046`.Entity {
 
         public init<Bytes: Swift::Collection>(binary input: Bytes) where Bytes.Element == Byte {
-            self.init(bytes: [Byte](input)[...], default: .textPlain, depth: 0)
+            self.init(bytes: ArraySlice([Byte](input)), default: .textPlain, depth: 0)
         }
 
         static let depthLimit = 32
@@ -98,7 +98,7 @@
             do throws(IETF.RFC.`2045`.ContentType.Error) {
                 return try IETF.RFC.`2045`.ContentType(type: "message", subtype: "rfc822")
             } catch {
-                preconditionFailure("message/rfc822 is a valid content type: \(error)")
+                return .textPlain
             }
         }()
 

@@ -1,6 +1,6 @@
 extension IETF.RFC.`2046`.BodyPart.Headers {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
 
         case invalidHeaderLine(_ line: String)
 
@@ -19,3 +19,5 @@ extension IETF.RFC.`2046`.BodyPart.Headers.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`2046`.BodyPart.Headers.Error: Swift.Hashable {}

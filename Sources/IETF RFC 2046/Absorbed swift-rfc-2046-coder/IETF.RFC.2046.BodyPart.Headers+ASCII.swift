@@ -76,7 +76,7 @@
 
         public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
         where Bytes.Element == Byte {
-            try self.init(lines: [Byte](bytes)[...])
+            try self.init(lines: ArraySlice([Byte](bytes)))
         }
 
         init(lines bytes: ArraySlice<Byte>) throws(Error) {

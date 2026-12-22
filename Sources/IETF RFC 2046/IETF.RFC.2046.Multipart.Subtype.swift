@@ -42,14 +42,6 @@ extension IETF.RFC.`2046`.Multipart.Subtype {
 
 extension IETF.RFC.`2046`.Multipart.Subtype: Hashable {
 
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue)
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rawValue == rhs.rawValue
-    }
-
     public static func == (lhs: Self, rhs: String) -> Bool {
         lhs.rawValue == rhs.lowercased()
     }

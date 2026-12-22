@@ -1,6 +1,6 @@
 extension IETF.RFC.`2046`.Multipart {
 
-    public enum Error: Swift::Error, Sendable, Equatable, Hashable {
+    public enum Error: Swift::Error, Equatable, Hashable {
 
         case emptyParts
 

@@ -46,6 +46,11 @@
             }
         }
 
+        static func invalid(_ transferEncoding: IETF.RFC.`2045`.ContentTransferEncoding?) -> String {
+            guard let transferEncoding else { return "content is not valid raw" }
+            return "content is not valid \(String(decoding: [Byte](transferEncoding), as: UTF8.self))"
+        }
+
         static func encoding(
             _ bytes: [Byte],
             transferEncoding: IETF.RFC.`2045`.ContentTransferEncoding?

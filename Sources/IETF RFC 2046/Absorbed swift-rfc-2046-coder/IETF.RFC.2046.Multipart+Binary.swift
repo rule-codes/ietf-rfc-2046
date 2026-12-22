@@ -12,7 +12,7 @@
         ) where Buffer.Element == Byte {
             if let preamble = multipart.preamble {
                 Scan.append(preamble, into: &buffer)
-                Scan.append("\r\n\r\n", into: &buffer)
+                Scan.append("\r\n", into: &buffer)
             }
 
             for part in multipart.parts {
@@ -41,7 +41,7 @@
             self = []
             let delimiterCount = multipart.boundary.description.utf8.count + 6
             reserveCapacity(
-                (multipart.preamble.map { $0.utf8.count + 4 } ?? 0)
+                (multipart.preamble.map { $0.utf8.count + 2 } ?? 0)
                     + multipart.parts.reduce(delimiterCount) { $0 + delimiterCount + 2 + $1.content.bytes.count }
                     + (multipart.epilogue.map { $0.utf8.count + 2 } ?? 0)
             )
@@ -94,9 +94,7 @@
                     transferEncoding: headers.contentTransferEncoding
                 )
             else {
-                throw Error.invalidBodyPart(
-                    "content is not valid \(headers.contentTransferEncoding.map { String(decoding: [Byte]($0), as: UTF8.self) } ?? "raw")"
-                )
+                throw Error.invalidBodyPart(IETF.RFC.`2046`.BodyPart.Content.invalid(headers.contentTransferEncoding))
             }
             return IETF.RFC.`2046`.BodyPart(headers: headers, content: IETF.RFC.`2046`.BodyPart.Content(decoded))
         }
@@ -109,7 +107,7 @@
             boundary: IETF.RFC.`2046`.Boundary,
             subtype: IETF.RFC.`2046`.Multipart.Subtype = .mixed
         ) throws(Error) where Bytes.Element == Byte {
-            let regions = Self.regions([Byte](input)[...], boundary: boundary.description)
+            let regions = Self.regions(ArraySlice([Byte](input)), boundary: boundary.description)
             var parts: [IETF.RFC.`2046`.BodyPart] = []
             parts.reserveCapacity(regions.parts.count)
             for region in regions.parts {

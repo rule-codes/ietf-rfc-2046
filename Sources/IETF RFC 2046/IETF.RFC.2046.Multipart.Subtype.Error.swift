@@ -1,6 +1,6 @@
 extension IETF.RFC.`2046`.Multipart.Subtype {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
 
         case empty
     }
