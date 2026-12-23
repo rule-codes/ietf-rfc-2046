@@ -12,30 +12,7 @@
             _ headers: Self,
             into buffer: inout Buffer
         ) where Buffer.Element == ASCII.Code {
-            if let contentDisposition = headers.contentDisposition {
-                Scan.append("Content-Disposition: ", into: &buffer)
-                IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
-            }
-
-            if let contentType = headers.contentType {
-                Scan.append("Content-Type: ", into: &buffer)
-                IETF.RFC.`2045`.ContentType.serialize(contentType, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
-            }
-
-            if let contentTransferEncoding = headers.contentTransferEncoding {
-                Scan.append("Content-Transfer-Encoding: ", into: &buffer)
-                IETF.RFC.`2045`.ContentTransferEncoding.serialize(contentTransferEncoding, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
-            }
-
-            for header in headers.custom {
-                Scan.append(header.name.description, into: &buffer)
-                Scan.append(": ", into: &buffer)
-                Scan.append(header.value.description, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
-            }
+            buffer.append(contentsOf: headers.lines.lazy.map { ASCII.Code(unchecked: $0) })
         }
     }
 
@@ -45,30 +22,88 @@
             _ headers: Self,
             into buffer: inout Buffer
         ) where Buffer.Element == Byte {
-            if let contentDisposition = headers.contentDisposition {
-                Scan.append("Content-Disposition: ", into: &buffer)
-                IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
+            buffer.append(contentsOf: headers.lines)
+        }
+    }
+
+    extension IETF.RFC.`2046`.BodyPart.Headers {
+
+        private var lines: [Byte] {
+            var lines: [Byte] = []
+            let width = contentDisposition?.type == .formData ? Int.max : Self.foldingWidth
+
+            if let contentDisposition {
+                var value: [Byte] = []
+                IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &value)
+                Self.append("Content-Disposition", value, within: width, into: &lines)
             }
 
-            if let contentType = headers.contentType {
-                Scan.append("Content-Type: ", into: &buffer)
-                IETF.RFC.`2045`.ContentType.serialize(contentType, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
+            if let contentType {
+                var value: [Byte] = []
+                IETF.RFC.`2045`.ContentType.serialize(contentType, into: &value)
+                Self.append("Content-Type", value, within: width, into: &lines)
             }
 
-            if let contentTransferEncoding = headers.contentTransferEncoding {
-                Scan.append("Content-Transfer-Encoding: ", into: &buffer)
-                IETF.RFC.`2045`.ContentTransferEncoding.serialize(contentTransferEncoding, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
+            if let contentTransferEncoding {
+                var value: [Byte] = []
+                IETF.RFC.`2045`.ContentTransferEncoding.serialize(contentTransferEncoding, into: &value)
+                Self.append("Content-Transfer-Encoding", value, within: width, into: &lines)
             }
 
-            for header in headers.custom {
-                Scan.append(header.name.description, into: &buffer)
-                Scan.append(": ", into: &buffer)
-                Scan.append(header.value.description, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
+            for header in custom {
+                Scan.append(header.name.description, into: &lines)
+                Scan.append(": ", into: &lines)
+                Scan.append(header.value.description, into: &lines)
+                Scan.append("\r\n", into: &lines)
             }
+
+            return lines
+        }
+
+        private static func append(_ name: String, _ value: [Byte], within limit: Int, into lines: inout [Byte]) {
+            Scan.append(name, into: &lines)
+            Scan.append(": ", into: &lines)
+            var width = name.utf8.count + 2
+            for (index, segment) in segments(value).enumerated() {
+                if index > 0 {
+                    Scan.append(";", into: &lines)
+                    width += 1
+                    if width + segment.count > limit {
+                        Scan.append("\r\n", into: &lines)
+                        width = 0
+                    }
+                }
+                lines.append(contentsOf: segment)
+                width += segment.count
+            }
+            Scan.append("\r\n", into: &lines)
+        }
+
+        private static var foldingWidth: Int { 78 }
+
+        private static func segments(_ value: [Byte]) -> [ArraySlice<Byte>] {
+            var segments: [ArraySlice<Byte>] = []
+            var start = value.startIndex
+            var quoted = false
+            var escaped = false
+            for index in value.indices {
+                if escaped {
+                    escaped = false
+                    continue
+                }
+                switch value[index].bitPattern {
+                case 0x5C where quoted: escaped = true
+                case 0x22: quoted.toggle()
+
+                case 0x3B where !quoted && value.dropFirst(index + 1).first == ASCII.Code.space.byte:
+                    segments.append(value[start..<index])
+                    start = index + 1
+
+                default: break
+                }
+            }
+            segments.append(value[start...])
+            return segments
         }
     }
 
