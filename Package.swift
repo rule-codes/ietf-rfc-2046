@@ -70,7 +70,6 @@ let package = Package(
             branch: "main",
             traits: [.trait(name: "Coder", condition: .when(traits: ["Coder"]))]
         ),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
     ],
     targets: [
@@ -89,7 +88,6 @@ let package = Package(
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Binary", package: "binary"),
-                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
             ]
         ),
         .target(

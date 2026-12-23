@@ -3,7 +3,6 @@
     public import Binary
     public import Byte
     import IETF_RFC_2045
-    import IETF_RFC_4648
 
     extension IETF.RFC.`2046`.BodyPart.Content: Binary.Serializable {
 
@@ -30,13 +29,7 @@
         ) -> [Byte]? {
             switch transferEncoding {
             case .base64:
-                var codes: [ASCII.Code] = []
-                codes.reserveCapacity(bytes.count)
-                for byte in bytes {
-                    guard byte.bitPattern < 0x80 else { return nil }
-                    codes.append(ASCII.Code(unchecked: byte))
-                }
-                return IETF.RFC.`4648`.Base64.decode(codes)
+                return IETF.RFC.`2045`.Base64.decode(bytes)
 
             case .quotedPrintable:
                 return IETF.RFC.`2046`.QuotedPrintable.decode(bytes)
@@ -57,7 +50,7 @@
         ) -> [Byte] {
             switch transferEncoding {
             case .base64:
-                return IETF.RFC.`4648`.Base64.encode(bytes).map(\.byte)
+                return IETF.RFC.`2045`.Base64.encode(bytes).map(\.byte)
 
             case .quotedPrintable:
                 return IETF.RFC.`2046`.QuotedPrintable.encode(bytes)
