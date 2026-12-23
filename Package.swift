@@ -58,7 +58,7 @@ let package = Package(
             traits: [.trait(name: "Serializer", condition: .when(traits: ["Coder"]))]
         ),
         .package(
-            url: "https://github.com/rule-codes/incits-4-1986",
+            url: "https://github.com/rule-codes/incits-4",
             branch: "main"
         ),
         .package(
@@ -79,7 +79,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "INCITS 4 1986", package: "incits-4-1986"),
+                .product(name: "INCITS 4", package: "incits-4"),
                 .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
                 .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
