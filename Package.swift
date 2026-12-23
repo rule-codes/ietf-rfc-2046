@@ -37,6 +37,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main"),
         .package(url: "https://github.com/rule-codes/cursor", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/parser",
             branch: "main",
@@ -86,6 +87,7 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Cursor", package: "cursor"),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Coder"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Binary", package: "binary"),
@@ -125,6 +127,7 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Cursor", package: "cursor"),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Coder"])),
                 .product(name: "Binary", package: "binary"),
             ]
         ),

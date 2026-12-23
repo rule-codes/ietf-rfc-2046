@@ -221,6 +221,17 @@
         }
 
         @Test
+        func `a multipart cut short keeps the parts it holds`() {
+            let entity = IETF.RFC.`2046`.Entity.Test.entity([
+                "Content-Type: multipart/mixed; boundary=b", "", "--b", "", "One", "--b", "X-a: 1", "", "Tw",
+            ])
+            let parts = IETF.RFC.`2046`.Entity.Test.parts(entity)
+
+            #expect(parts.map { IETF.RFC.`2046`.Entity.Test.text($0.content) } == ["One", "Tw"])
+            #expect(IETF.RFC.`2046`.Entity.Test.text(parts.last?["X-a"]) == "1")
+        }
+
+        @Test
         func `an empty input has no fields and an empty body`() {
             let entity = IETF.RFC.`2046`.Entity(binary: [Byte]())
 

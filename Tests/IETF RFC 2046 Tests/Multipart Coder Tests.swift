@@ -45,6 +45,30 @@
 
     extension `Multipart Coder Tests` {
         @Suite
+        struct `Multipart - Whole body` {
+            @Test
+            func `Body without a closing boundary throws`() throws {
+                #expect(throws: IETF.RFC.`2046`.Multipart.Error.invalidFormat("no closing boundary")) {
+                    try IETF.RFC.`2046`.Multipart(binary: [Byte](utf8: "--b\r\n\r\ntext"), boundary: .init("b"))
+                }
+                #expect(throws: IETF.RFC.`2046`.Multipart.Error.emptyParts) {
+                    try IETF.RFC.`2046`.Multipart(binary: [Byte](utf8: "--c\r\n\r\ntext\r\n--c--"), boundary: .init("b"))
+                }
+            }
+
+            @Test
+            func `Preamble and epilogue are kept without the line ends beside the boundaries`() throws {
+                let raw = "before\r\n\r\n--b\r\n\r\ntext\r\n--b--\r\nafter\r\nmore\r\n"
+                let multipart = try IETF.RFC.`2046`.Multipart(binary: [Byte](utf8: raw), boundary: .init("b"))
+                #expect(multipart.preamble == "before\r\n")
+                #expect(multipart.epilogue == "after\r\nmore")
+                #expect(multipart.parts.map(\.content.description) == ["text"])
+            }
+        }
+    }
+
+    extension `Multipart Coder Tests` {
+        @Suite
         struct `Multipart - Byte-exact content` {
             @Test
             func `Bare CR and LF bytes inside part content are preserved exactly`() throws {

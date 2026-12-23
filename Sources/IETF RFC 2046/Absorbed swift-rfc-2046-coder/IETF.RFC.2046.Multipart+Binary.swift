@@ -1,5 +1,4 @@
 #if Coder
-    import ASCII
     public import Binary
     public import Byte
     import IETF_RFC_2045
@@ -16,17 +15,12 @@
             }
 
             for part in multipart.parts {
-                Scan.append("--", into: &buffer)
-                IETF.RFC.`2046`.Boundary.serialize(multipart.boundary, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
-
+                Self.open(multipart.boundary, into: &buffer)
                 IETF.RFC.`2046`.BodyPart.serialize(part, into: &buffer)
                 Scan.append("\r\n", into: &buffer)
             }
 
-            Scan.append("--", into: &buffer)
-            IETF.RFC.`2046`.Boundary.serialize(multipart.boundary, into: &buffer)
-            Scan.append("--\r\n", into: &buffer)
+            Self.close(multipart.boundary, into: &buffer)
 
             if let epilogue = multipart.epilogue {
                 Scan.append(epilogue, into: &buffer)
@@ -51,52 +45,22 @@
 
     extension IETF.RFC.`2046`.Multipart {
 
-        enum Delimiter {
-            case interior
-            case final
+        static func open<Buffer: RangeReplaceableCollection<Byte>>(
+            _ boundary: IETF.RFC.`2046`.Boundary,
+            into buffer: inout Buffer
+        ) {
+            Scan.append("--", into: &buffer)
+            IETF.RFC.`2046`.Boundary.serialize(boundary, into: &buffer)
+            Scan.append("\r\n", into: &buffer)
         }
 
-        static func delimiter(_ line: ArraySlice<Byte>, boundary: String) -> Delimiter? {
-            let hyphen = ASCII.Code.hyphen.byte
-            var rest = line
-            guard rest.popFirst() == hyphen, rest.popFirst() == hyphen else { return nil }
-            for unit in boundary.utf8 {
-                guard rest.popFirst()?.bitPattern == unit else { return nil }
-            }
-            if Self.isPadding(rest) { return .interior }
-            guard rest.popFirst() == hyphen, rest.popFirst() == hyphen else { return nil }
-            return Self.isPadding(rest) ? .final : nil
-        }
-
-        private static func isPadding(_ bytes: ArraySlice<Byte>) -> Bool {
-            bytes.allSatisfy { $0 == ASCII.Code.space.byte || $0 == ASCII.Code.htab.byte }
-        }
-
-        static func bodyPart(fromRegion region: ArraySlice<Byte>) throws(Error) -> IETF.RFC.`2046`.BodyPart {
-            let blank = Lines(region).first(where: \.isEmpty)
-            let headerEnd = blank?.startIndex ?? region.endIndex
-            let contentStart = Lines.next(after: headerEnd, in: region)
-
-            let headers: IETF.RFC.`2046`.BodyPart.Headers
-            do throws(IETF.RFC.`2046`.BodyPart.Headers.Error) {
-                headers = try IETF.RFC.`2046`.BodyPart.Headers(
-                    lines: region[..<headerEnd]
-                )
-            } catch {
-                throw Error.invalidBodyPart("Headers: \(error)")
-            }
-
-            let contentBytes = [Byte](region[contentStart...])
-
-            guard
-                let decoded = IETF.RFC.`2046`.BodyPart.Content.decoding(
-                    contentBytes,
-                    transferEncoding: headers.contentTransferEncoding
-                )
-            else {
-                throw Error.invalidBodyPart(IETF.RFC.`2046`.BodyPart.Content.invalid(headers.contentTransferEncoding))
-            }
-            return IETF.RFC.`2046`.BodyPart(headers: headers, content: IETF.RFC.`2046`.BodyPart.Content(decoded))
+        static func close<Buffer: RangeReplaceableCollection<Byte>>(
+            _ boundary: IETF.RFC.`2046`.Boundary,
+            into buffer: inout Buffer
+        ) {
+            Scan.append("--", into: &buffer)
+            IETF.RFC.`2046`.Boundary.serialize(boundary, into: &buffer)
+            Scan.append("--\r\n", into: &buffer)
         }
     }
 
@@ -107,65 +71,38 @@
             boundary: IETF.RFC.`2046`.Boundary,
             subtype: IETF.RFC.`2046`.Multipart.Subtype = .mixed
         ) throws(Error) where Bytes.Element == Byte {
-            let regions = Self.regions(ArraySlice([Byte](input)), boundary: boundary.description)
+            let split = Split([Byte](input), boundary: boundary.description)
+            guard split.isClosed || split.parts.isEmpty else { throw .invalidFormat("no closing boundary") }
             var parts: [IETF.RFC.`2046`.BodyPart] = []
-            parts.reserveCapacity(regions.parts.count)
-            for region in regions.parts {
-                parts.append(try Self.bodyPart(fromRegion: region))
+            parts.reserveCapacity(split.parts.count)
+            for part in split.parts {
+                parts.append(try Self.bodyPart(part))
             }
             try self.init(
                 subtype: subtype,
                 parts: parts,
                 boundary: boundary,
-                preamble: regions.preamble.map { String(decoding: $0, as: UTF8.self) },
-                epilogue: regions.epilogue.map { String(decoding: $0, as: UTF8.self) }
+                preamble: split.preamble.isEmpty ? nil : String(decoding: split.preamble, as: UTF8.self),
+                epilogue: split.epilogue.isEmpty ? nil : String(decoding: split.epilogue, as: UTF8.self)
             )
         }
 
-        static func regions(
-            _ bytes: ArraySlice<Byte>,
-            boundary: String
-        ) -> (preamble: ArraySlice<Byte>?, parts: [ArraySlice<Byte>], epilogue: ArraySlice<Byte>?) {
-            var parts: [ArraySlice<Byte>] = []
-            var preamble: ArraySlice<Byte>?
-
-            var regionStart = bytes.startIndex
-            var previousContentEnd = bytes.startIndex
-            var sawFirstDelimiter = false
-
-            for line in Lines(bytes) {
-                guard let delimiter = Self.delimiter(line, boundary: boundary) else {
-                    previousContentEnd = line.endIndex
-                    continue
-                }
-
-                let region = bytes[regionStart..<previousContentEnd]
-                if sawFirstDelimiter {
-                    parts.append(region)
-                } else {
-                    preamble = region.isEmpty ? nil : region
-                    sawFirstDelimiter = true
-                }
-
-                let next = Lines.next(after: line.endIndex, in: bytes)
-                if delimiter == .final {
-                    return (preamble, parts, Self.epilogue(bytes[next...]))
-                }
-                regionStart = next
-                previousContentEnd = next
+        private static func bodyPart(_ part: Split.Part) throws(Error) -> IETF.RFC.`2046`.BodyPart {
+            let headers: IETF.RFC.`2046`.BodyPart.Headers
+            do throws(IETF.RFC.`2046`.BodyPart.Headers.Error) {
+                headers = try IETF.RFC.`2046`.BodyPart.Headers(lines: part.header)
+            } catch {
+                throw Error.invalidBodyPart("Headers: \(error)")
             }
-
-            if sawFirstDelimiter {
-                parts.append(bytes[regionStart..<previousContentEnd])
+            guard
+                let decoded = IETF.RFC.`2046`.BodyPart.Content.decoding(
+                    [Byte](part.content),
+                    transferEncoding: headers.contentTransferEncoding
+                )
+            else {
+                throw Error.invalidBodyPart(IETF.RFC.`2046`.BodyPart.Content.invalid(headers.contentTransferEncoding))
             }
-            return (preamble, parts, nil)
-        }
-
-        private static func epilogue(_ bytes: ArraySlice<Byte>) -> ArraySlice<Byte>? {
-            var region = bytes
-            if region.last == ASCII.Code.lf.byte { region.removeLast() }
-            if region.last == ASCII.Code.cr.byte { region.removeLast() }
-            return region.isEmpty ? nil : region
+            return IETF.RFC.`2046`.BodyPart(headers: headers, content: IETF.RFC.`2046`.BodyPart.Content(decoded))
         }
     }
 #endif

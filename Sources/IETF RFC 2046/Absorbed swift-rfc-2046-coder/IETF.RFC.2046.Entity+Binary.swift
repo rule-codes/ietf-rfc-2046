@@ -12,7 +12,22 @@
         static let depthLimit = 32
 
         init(bytes: ArraySlice<Byte>, default type: IETF.RFC.`2045`.ContentType, depth: Int) {
-            let (fields, content) = Self.split(bytes)
+            let blank = Lines(bytes).first(where: \.isEmpty)?.startIndex ?? bytes.endIndex
+            self.init(
+                header: bytes[..<blank],
+                content: bytes[Lines.next(after: blank, in: bytes)...],
+                default: type,
+                depth: depth
+            )
+        }
+
+        init(
+            header: ArraySlice<Byte>,
+            content: ArraySlice<Byte>,
+            default type: IETF.RFC.`2045`.ContentType,
+            depth: Int
+        ) {
+            let fields = Self.fields(header).fields
             let contentType = Self.contentType(fields, default: type)
             self.init(
                 fields: fields,
@@ -21,8 +36,11 @@
             )
         }
 
-        static func split(_ bytes: ArraySlice<Byte>) -> (fields: [IETF.RFC.`2046`.Entity.Field], content: ArraySlice<Byte>) {
+        static func fields(
+            _ header: ArraySlice<Byte>
+        ) -> (fields: [IETF.RFC.`2046`.Entity.Field], malformed: ArraySlice<Byte>?) {
             var fields: [IETF.RFC.`2046`.Entity.Field] = []
+            var malformed: ArraySlice<Byte>?
             var name: ArraySlice<Byte>?
             var value: ArraySlice<Byte> = []
 
@@ -36,21 +54,26 @@
                 )
             }
 
-            for line in Lines(bytes) {
-                guard let first = line.first else {
-                    finishField()
-                    return (fields, bytes[Lines.next(after: line.endIndex, in: bytes)...])
-                }
-                if name != nil, isSpace(first) {
+            for line in Lines(header) {
+                if name != nil, let first = line.first, isSpace(first) {
                     value.append(contentsOf: line)
-                } else if let separator = line.firstIndex(of: ASCII.Code.colon.byte) {
+                    continue
+                }
+                let separator = line.firstIndex(of: ASCII.Code.colon.byte)
+                if malformed == nil, !isFieldName(line[..<(separator ?? line.startIndex)]) { malformed = line }
+                if let separator {
                     finishField()
                     name = line[..<separator]
                     value = line[(separator + 1)...]
                 }
             }
             finishField()
-            return (fields, [])
+            return (fields, malformed)
+        }
+
+        static func isFieldName(_ name: ArraySlice<Byte>) -> Bool {
+            !name.isEmpty
+                && name.allSatisfy { (0x21...0x7E).contains($0.bitPattern) && $0 != ASCII.Code.colon.byte }
         }
 
         static func contentType(
@@ -83,14 +106,21 @@
             guard depth < depthLimit else { return .discrete([Byte](content)) }
             switch (contentType.type.description, contentType.subtype.description, contentType.boundary) {
             case ("multipart", let subtype, let boundary?):
-                let regions = IETF.RFC.`2046`.Multipart.regions(content, boundary: boundary)
+                let split = IETF.RFC.`2046`.Multipart.Split([Byte](content), boundary: boundary)
                 let inner: IETF.RFC.`2045`.ContentType = subtype == "digest" ? message : .textPlain
                 return .multipart(
                     IETF.RFC.`2046`.Entity.Body.Multipart(
                         subtype: Self.subtype(subtype),
-                        preamble: [Byte](regions.preamble ?? []),
-                        parts: regions.parts.map { IETF.RFC.`2046`.Entity(bytes: $0, default: inner, depth: depth + 1) },
-                        epilogue: [Byte](regions.epilogue ?? [])
+                        preamble: [Byte](split.preamble),
+                        parts: split.parts.map { part in
+                            IETF.RFC.`2046`.Entity(
+                                header: part.header,
+                                content: part.content,
+                                default: inner,
+                                depth: depth + 1
+                            )
+                        },
+                        epilogue: [Byte](split.epilogue)
                     )
                 )
 
