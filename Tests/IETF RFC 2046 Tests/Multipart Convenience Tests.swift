@@ -36,4 +36,14 @@ extension IETF.RFC.`2046`.Multipart.Convenience {
         #expect(try IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "b").transferEncoding == .sevenBit)
         #expect(try IETF.RFC.`2046`.Multipart.alternative(textContent: "é", htmlContent: "b").transferEncoding == .eightBit)
     }
+
+    @Test
+    func `a multipart declares 8bit when only its preamble or epilogue needs it`() throws {
+        let parts = try IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "b").parts
+        let boundary = try IETF.RFC.`2046`.Boundary("frontier")
+        let preamble = try IETF.RFC.`2046`.Multipart(subtype: .mixed, parts: parts, boundary: boundary, preamble: "é")
+        let epilogue = try IETF.RFC.`2046`.Multipart(subtype: .mixed, parts: parts, boundary: boundary, epilogue: "é")
+        #expect(preamble.transferEncoding == .eightBit)
+        #expect(epilogue.transferEncoding == .eightBit)
+    }
 }
