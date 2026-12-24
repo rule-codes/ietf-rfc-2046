@@ -27,18 +27,32 @@ extension IETF.RFC.`2046`.BodyPart.Content {
 extension IETF.RFC.`2046`.BodyPart.Content {
 
     public init(text bytes: some Swift::Sequence<Byte>) {
+        self.init(canonicalizing: [Byte](bytes))
+    }
+
+    init<Bytes: Swift::Collection<Byte>>(canonicalizing bytes: Bytes) {
+        var count = 0
+        Self.canonical(bytes) { _ in count += 1 }
         var canonical: [Byte] = []
-        canonical.reserveCapacity(bytes.underestimatedCount)
+        canonical.reserveCapacity(count)
+        Self.canonical(bytes) { canonical.append($0) }
+        self.init(canonical)
+    }
+
+    private static func canonical<Bytes: Swift::Collection<Byte>>(_ bytes: Bytes, _ body: (Byte) -> Void) {
         var previous: UInt8 = 0
         for byte in bytes {
             switch byte.bitPattern {
             case 0x0A where previous == 0x0D: break
-            case 0x0A, 0x0D: canonical.append(contentsOf: [Byte(bitPattern: 0x0D), Byte(bitPattern: 0x0A)])
-            default: canonical.append(byte)
+
+            case 0x0A, 0x0D:
+                body(Byte(bitPattern: 0x0D))
+                body(Byte(bitPattern: 0x0A))
+
+            default: body(byte)
             }
             previous = byte.bitPattern
         }
-        self.init(canonical)
     }
 
     public var textTransferEncoding: IETF.RFC.`2045`.ContentTransferEncoding {

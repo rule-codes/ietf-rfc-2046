@@ -22,7 +22,8 @@ extension IETF.RFC.`2046`.BodyPart {
         contentType: IETF.RFC.`2045`.ContentType,
         text: some StringProtocol
     ) {
-        let content = Content(text: text.utf8.lazy.map(Byte.init(bitPattern:)))
+        let string = String(text)
+        let content = Content(canonicalizing: string.utf8.lazy.map(Byte.init(bitPattern:)))
         self.init(
             headers: Headers(
                 contentType: contentType,
