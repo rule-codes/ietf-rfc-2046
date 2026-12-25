@@ -84,6 +84,7 @@ let package = Package(
                 .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
                 .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "ASCII Grammar", package: "ascii"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Cursor", package: "cursor"),
                 .product(name: "Either", package: "either", condition: .when(traits: ["Coder"])),
