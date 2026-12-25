@@ -4,7 +4,7 @@
 
     extension IETF.RFC.`2046`.Multipart {
 
-        public struct Writer: Sendable {
+        public struct Writer: Sendable, Hashable {
             private let boundary: IETF.RFC.`2046`.Boundary
             private var place = Place.between
 
