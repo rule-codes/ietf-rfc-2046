@@ -128,7 +128,7 @@
         private mutating func header() throws(IETF.RFC.`2046`.Multipart.Reader.Error) -> Step? {
             guard parts <= limits.parts else { throw .partLimit }
             while true {
-                let delimiter = try delimiter(at: line)
+                let delimiter = lineBreaks == .crlf ? .absent : try delimiter(at: line)
                 switch delimiter {
                 case .undecided: return nil
 

@@ -55,6 +55,13 @@
         }
 
         @Test(arguments: [1, 100])
+        func `a boundary line in place of a header line is a malformed field`(chunk: Int) throws {
+            let read = try events("--b\r\n--b--\r\n\r\n", chunk: chunk)
+            #expect(read.content == [])
+            #expect(read.error == .malformedField("--b--"))
+        }
+
+        @Test(arguments: [1, 100])
         func `a body that ends with a carriage return is not closed`(chunk: Int) throws {
             let read = try events("--b\r\n\r\nx\r", chunk: chunk)
             #expect(read.content == ["x\r"])
