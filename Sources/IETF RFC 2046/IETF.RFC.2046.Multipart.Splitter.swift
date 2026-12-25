@@ -6,6 +6,7 @@
         struct Splitter {
             private let dash: [Byte]
             private let limits: Limits
+            private let lineBreaks: LineBreaks
             private var buffer: [Byte] = []
             private var start = 0
             private var line = 0
@@ -16,9 +17,10 @@
             private(set) var phase = Phase.preamble
             private(set) var isFinal = false
 
-            init(boundary: String, limits: Limits) {
+            init(boundary: String, limits: Limits, lineBreaks: LineBreaks = .any) {
                 self.dash = [Byte](utf8: "--" + boundary)
                 self.limits = limits
+                self.lineBreaks = lineBreaks
             }
         }
     }
@@ -162,7 +164,12 @@
 
     extension IETF.RFC.`2046`.Multipart.Splitter {
         private func lineEnd(from index: Int) -> Int? {
-            buffer[index...].firstIndex { Self.isLineEnd($0) }
+            var from = index
+            while let end = buffer[from...].firstIndex(where: { Self.isLineEnd($0) }) {
+                if isLineEnd(at: end) { return end }
+                from = end + 1
+            }
+            return nil
         }
 
         private func lineStart(after end: Int) -> Int? {
@@ -187,13 +194,21 @@
             guard UInt(end - index - dash.count) <= limits.header else { throw .headerLimit }
             var next = end
             if end < buffer.count {
-                guard Self.isLineEnd(buffer[end]) else { return .absent }
+                guard isLineEnd(at: end) else { return .absent }
                 guard let start = lineStart(after: end) else { return .undecided }
                 next = start
             } else if !isFinal {
                 return .undecided
             }
             return hyphens == 0 ? .interior(next: next) : .closing(next: next)
+        }
+
+        private func isLineEnd(at index: Int) -> Bool {
+            guard lineBreaks == .crlf else { return Self.isLineEnd(buffer[index]) }
+            guard buffer[index] == ASCII.Code.cr.byte else { return false }
+            let next = index + 1
+            guard next < buffer.count else { return !isFinal }
+            return buffer[next] == ASCII.Code.lf.byte
         }
 
         private static func isLineEnd(_ byte: Byte) -> Bool {

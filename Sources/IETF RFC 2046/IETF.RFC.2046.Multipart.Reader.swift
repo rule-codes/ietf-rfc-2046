@@ -7,8 +7,16 @@
             private var splitter: Splitter
             private var failure: Reader.Error?
 
-            public init(boundary: IETF.RFC.`2046`.Boundary, limits: Limits = .init()) {
-                splitter = Splitter(boundary: boundary.description, limits: limits)
+            public init(
+                boundary: IETF.RFC.`2046`.Boundary,
+                limits: Limits = .init(),
+                lineBreaks: IETF.RFC.`2046`.Multipart.LineBreaks = .any
+            ) {
+                splitter = Splitter(
+                    boundary: boundary.description,
+                    limits: limits,
+                    lineBreaks: lineBreaks
+                )
             }
         }
     }
