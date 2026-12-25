@@ -28,7 +28,8 @@
     extension IETF.RFC.`2046`.Multipart.Splitter {
         mutating func append(_ bytes: some Swift::Collection<Byte>) {
             if start == buffer.count {
-                buffer = [Byte](bytes)
+                buffer.removeAll(keepingCapacity: true)
+                buffer.append(contentsOf: bytes)
             } else {
                 buffer.removeFirst(start)
                 buffer.append(contentsOf: bytes)
