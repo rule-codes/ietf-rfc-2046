@@ -57,7 +57,7 @@
         }
 
         private static func isWritable(_ field: IETF.RFC.`2046`.Entity.Field) -> Bool {
-            IETF.RFC.`2046`.Entity.isFieldName([Byte](utf8: field.name)[...])
+            IETF.RFC.`2046`.Entity.isFieldName(ArraySlice([Byte](utf8: field.name)))
                 && !field.value.contains { $0 == ASCII.Code.cr.byte || $0 == ASCII.Code.lf.byte }
         }
     }
