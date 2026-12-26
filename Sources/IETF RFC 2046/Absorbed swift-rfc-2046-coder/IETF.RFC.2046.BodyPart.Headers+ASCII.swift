@@ -36,14 +36,26 @@
             let width = contentDisposition?.type == .formData ? Int.max : Self.foldingWidth
 
             if let contentDisposition {
-                IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &value)
-                Self.append("Content-Disposition", value, within: width, into: &buffer)
+                if width == .max {
+                    Scan.append("Content-Disposition: ", into: &buffer)
+                    IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &buffer)
+                    Scan.append("\r\n", into: &buffer)
+                } else {
+                    IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &value)
+                    Self.append("Content-Disposition", value, within: width, into: &buffer)
+                }
             }
 
             if let contentType {
-                value.removeAll(keepingCapacity: true)
-                IETF.RFC.`2045`.ContentType.serialize(contentType, into: &value)
-                Self.append("Content-Type", value, within: width, into: &buffer)
+                if width == .max {
+                    Scan.append("Content-Type: ", into: &buffer)
+                    IETF.RFC.`2045`.ContentType.serialize(contentType, into: &buffer)
+                    Scan.append("\r\n", into: &buffer)
+                } else {
+                    value.removeAll(keepingCapacity: true)
+                    IETF.RFC.`2045`.ContentType.serialize(contentType, into: &value)
+                    Self.append("Content-Type", value, within: width, into: &buffer)
+                }
             }
 
             if let contentTransferEncoding {

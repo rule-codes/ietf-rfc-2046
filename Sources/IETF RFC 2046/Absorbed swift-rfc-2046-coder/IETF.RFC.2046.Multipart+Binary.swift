@@ -15,9 +15,12 @@
             }
 
             for part in multipart.parts {
-                Self.open(multipart.boundary, into: &buffer)
-                IETF.RFC.`2046`.BodyPart.serialize(part, into: &buffer)
-                Scan.append("\r\n", into: &buffer)
+                Self.write(
+                    part.headers,
+                    content: IETF.RFC.`2046`.BodyPart.Content.encoding(part.content.bytes, transferEncoding: part.transferEncoding),
+                    boundary: multipart.boundary,
+                    into: &buffer
+                )
             }
 
             Self.close(multipart.boundary, into: &buffer)
@@ -45,6 +48,19 @@
 
     extension IETF.RFC.`2046`.Multipart {
 
+        public static func write<Buffer: RangeReplaceableCollection<Byte>, Content: Swift::Sequence<Byte>>(
+            _ headers: IETF.RFC.`2046`.BodyPart.Headers,
+            content: Content,
+            boundary: IETF.RFC.`2046`.Boundary,
+            into buffer: inout Buffer
+        ) {
+            open(boundary, into: &buffer)
+            IETF.RFC.`2046`.BodyPart.Headers.serialize(headers, into: &buffer)
+            Scan.append("\r\n", into: &buffer)
+            buffer.append(contentsOf: content)
+            Scan.append("\r\n", into: &buffer)
+        }
+
         static func open<Buffer: RangeReplaceableCollection<Byte>>(
             _ boundary: IETF.RFC.`2046`.Boundary,
             into buffer: inout Buffer
@@ -54,7 +70,7 @@
             Scan.append("\r\n", into: &buffer)
         }
 
-        static func close<Buffer: RangeReplaceableCollection<Byte>>(
+        public static func close<Buffer: RangeReplaceableCollection<Byte>>(
             _ boundary: IETF.RFC.`2046`.Boundary,
             into buffer: inout Buffer
         ) {
