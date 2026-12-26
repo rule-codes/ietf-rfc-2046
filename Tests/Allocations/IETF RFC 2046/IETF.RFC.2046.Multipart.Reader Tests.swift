@@ -6,9 +6,9 @@
 
     extension Allocations {
         @Test
-        func `Multipart.Reader.init(boundary:limits:) keeps the boundary as bytes`() {
+        func `Multipart.Reader.init(boundary:limits:lineBreaks:) keeps the boundary as bytes`() {
             guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: "b") else { return }
-            Self.record("IETF.RFC.2046.Multipart.Reader.init(boundary:limits:)", expected: 1) {
+            Self.record("IETF.RFC.2046.Multipart.Reader.init(boundary:limits:lineBreaks:)", expected: 1) {
                 Benchmark.consume(IETF.RFC.`2046`.Multipart.Reader(boundary: boundary))
             }
         }

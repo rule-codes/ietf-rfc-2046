@@ -4,7 +4,7 @@
 
     extension IETF.RFC.`2046`.Multipart {
 
-        public struct Chunks<Base: AsyncSequence> where Base.Element == Event {
+        public struct Chunks<Base: AsyncSequence> where Base.Element == IETF.RFC.`2046`.Multipart.Event {
             private let base: Base
             private let writer: Writer
 

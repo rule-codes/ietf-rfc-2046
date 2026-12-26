@@ -11,7 +11,7 @@
 
             init(_ bytes: [Byte], boundary: String) {
                 var splitter = Splitter(boundary: boundary, limits: .none)
-                splitter.append(bytes)
+                splitter.buffer = bytes
                 splitter.finish()
                 do throws(Reader.Error) {
                     while let step = try splitter.next() { add(step) }
