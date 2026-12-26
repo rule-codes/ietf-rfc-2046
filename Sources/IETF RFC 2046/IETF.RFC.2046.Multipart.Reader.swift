@@ -4,7 +4,7 @@
     extension IETF.RFC.`2046`.Multipart {
 
         public struct Reader: Sendable {
-            private var splitter: Splitter
+            @usableFromInline var splitter: Splitter
             private var failure: Reader.Error?
 
             public init(
@@ -23,6 +23,7 @@
 
     extension IETF.RFC.`2046`.Multipart.Reader {
 
+        @inlinable
         public mutating func append(_ bytes: some Swift::Collection<Byte>) {
             splitter.append(bytes)
         }

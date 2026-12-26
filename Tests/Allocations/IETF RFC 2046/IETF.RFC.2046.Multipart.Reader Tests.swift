@@ -23,5 +23,16 @@
             }
             Benchmark.consume(reader)
         }
+
+        @Test
+        func `Multipart.Reader.append(_:) allocates no more for bytes a user converts as it reads them`() {
+            guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: "b") else { return }
+            let bytes = [UInt8](repeating: UInt8(ascii: "a"), count: 4096)
+            var reader = IETF.RFC.`2046`.Multipart.Reader(boundary: boundary)
+            Self.record("IETF.RFC.2046.Multipart.Reader.append(_:) converted", expected: 1) {
+                reader.append(bytes.lazy.map(Byte.init(bitPattern:)))
+            }
+            Benchmark.consume(reader)
+        }
     }
 #endif

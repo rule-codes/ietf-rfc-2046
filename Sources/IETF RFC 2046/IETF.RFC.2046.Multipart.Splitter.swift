@@ -1,13 +1,14 @@
 #if Coder
     import ASCII
-    import Byte
+    public import Byte
 
     extension IETF.RFC.`2046`.Multipart {
-        struct Splitter {
+        @usableFromInline
+        struct Splitter: Sendable {
             private let dash: [Byte]
             private let limits: Limits
             private let lineBreaks: LineBreaks
-            private var buffer: [Byte] = []
+            @usableFromInline var buffer: [Byte] = []
             private var start = 0
             private var line = 0
             private var search = 0
@@ -26,13 +27,18 @@
     }
 
     extension IETF.RFC.`2046`.Multipart.Splitter {
+        @inlinable
         mutating func append(_ bytes: some Swift::Collection<Byte>) {
+            discardRead()
+            buffer.append(contentsOf: bytes)
+        }
+
+        @usableFromInline
+        mutating func discardRead() {
             if start == buffer.count {
                 buffer.removeAll(keepingCapacity: true)
-                buffer.append(contentsOf: bytes)
             } else {
                 buffer.removeFirst(start)
-                buffer.append(contentsOf: bytes)
             }
             line = max(0, line - start)
             search = max(0, search - start)
@@ -106,8 +112,8 @@
         }
 
         private mutating func pass(_ delimiter: Delimiter, afterText text: Range<Int>) {
-            var steps: [Step] = text.isEmpty ? [] : [step(buffer[text])]
-            if phase != .preamble { steps.append(.partEnd) }
+            let preceding = text.isEmpty ? nil : step(buffer[text])
+            let endsPart = phase != .preamble
             switch delimiter {
             case .interior(let next):
                 parts += 1
@@ -115,13 +121,14 @@
                 (start, line, search) = (next, next, next)
 
             case .closing(let next):
-                steps.append(.end)
+                pending.append(.end)
                 phase = .epilogue
                 start = next
 
             case .absent, .undecided: break
             }
-            pending = steps.reversed()
+            if endsPart { pending.append(.partEnd) }
+            if let preceding { pending.append(preceding) }
         }
     }
 
