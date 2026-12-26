@@ -24,7 +24,7 @@
                     while let event = try reader.next() {
                         switch event {
                         case .fields: content.append([])
-                        case .content(let piece): content[content.count - 1].append(contentsOf: piece)
+                        case .content(let piece): content[content.endIndex - 1].append(contentsOf: piece)
                         case .partEnd, .end: break
                         }
                     }
