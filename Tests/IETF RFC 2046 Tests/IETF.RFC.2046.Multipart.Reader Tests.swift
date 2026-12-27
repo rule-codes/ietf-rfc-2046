@@ -351,5 +351,18 @@
             #expect(try Self.failure("--b\r\n\r\n\r\n--b--  ", limits: .init(header: 4)) == nil)
             #expect(try Self.failure("--b\r\n\r\n\r\n--b--   ", limits: .init(header: 4)) == .headerLimit)
         }
+
+        @Test
+        func `A received boundary that RFC 2046 does not allow still delimits`() throws {
+            var reader = Multipart.Reader(received: .init("a*b"))
+            #expect(IETF.RFC.`2046`.Boundary(rawValue: "a*b") == nil)
+            reader.append("--a*b\r\n\r\nbody\r\n--a*b--\r\n".utf8.lazy.map(Byte.init(bitPattern:)))
+            reader.finish()
+            var content: [Byte] = []
+            while let event = try reader.next() {
+                if case .content(let bytes) = event { content += bytes }
+            }
+            #expect(content == "body".utf8.map(Byte.init(bitPattern:)))
+        }
     }
 #endif

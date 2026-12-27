@@ -14,6 +14,14 @@
         }
 
         @Test
+        func `Multipart.Reader.init(received:limits:lineBreaks:) keeps the boundary as bytes`() {
+            let boundary = IETF.RFC.`2046`.Boundary.Received("frontier")
+            Self.record("IETF.RFC.2046.Multipart.Reader.init(received:limits:lineBreaks:)", expected: 1) {
+                Benchmark.consume(IETF.RFC.`2046`.Multipart.Reader(received: boundary))
+            }
+        }
+
+        @Test
         func `Multipart.Reader.append(_:) keeps the bytes it is given`() {
             guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: "b") else { return }
             let bytes = [Byte](utf8: "--b\r\n")

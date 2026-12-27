@@ -18,6 +18,18 @@
                     lineBreaks: lineBreaks
                 )
             }
+
+            public init(
+                received boundary: IETF.RFC.`2046`.Boundary.Received,
+                limits: Limits = .init(),
+                lineBreaks: IETF.RFC.`2046`.Multipart.LineBreaks = .any
+            ) {
+                splitter = Splitter(
+                    boundary: boundary.rawValue,
+                    limits: limits,
+                    lineBreaks: lineBreaks
+                )
+            }
         }
     }
 
