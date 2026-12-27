@@ -63,8 +63,8 @@ extension IETF.RFC.`2046`.BodyPart.Content {
                 length = 0
                 continue
             }
+            guard length < Self.lineLimit else { return .quotedPrintable }
             length += 1
-            guard length <= Self.lineLimit else { return .quotedPrintable }
             if byte.bitPattern >= 0x80 { isSevenBit = false }
         }
         return isSevenBit ? .sevenBit : .eightBit

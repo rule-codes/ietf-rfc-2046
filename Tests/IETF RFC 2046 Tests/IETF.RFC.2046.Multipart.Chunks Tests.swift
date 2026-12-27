@@ -37,4 +37,16 @@
             }
         }
     }
+
+    extension `IETF.RFC.2046.Multipart.Chunks Tests` {
+        @Test
+        func `an iterator gives the bytes of one event at a time`() async throws {
+            let events: [Multipart.Event] = [.fields([]), .partEnd, .end]
+            var chunks = Multipart.Chunks(Source(elements: events[...]), boundary: try .init("b")).makeAsyncIterator()
+            for text in ["--b\r\n\r\n", "\r\n", "--b--\r\n"] {
+                #expect(try await chunks.next() == [Byte](utf8: text))
+            }
+            #expect(try await chunks.next() == nil)
+        }
+    }
 #endif

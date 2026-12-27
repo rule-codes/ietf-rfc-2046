@@ -3,8 +3,7 @@
         enum Delimiter {
             case absent
             case undecided
-            case interior(next: Int)
-            case closing(next: Int)
+            case line(next: Int, isClosing: Bool)
         }
     }
 #endif

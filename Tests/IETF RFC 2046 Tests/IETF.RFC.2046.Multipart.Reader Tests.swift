@@ -312,4 +312,44 @@
             #expect(largest <= chunk.count + 80)
         }
     }
+
+    extension `IETF.RFC.2046.Multipart.Reader Tests` {
+        @Test
+        func `content before a line end that can still become a boundary is given at once`() throws {
+            for held in ["\r", "\r\n", "\r\n-", "\r\n--b", "\r\n--b-", "\r\n--b \r"] {
+                var reader = Multipart.Reader(boundary: try .init("b"))
+                reader.append([Byte](utf8: "--b\r\n\r\ntext" + held))
+                #expect(try reader.next() == .fields([]))
+                #expect(try reader.next() == .content([Byte](utf8: "text")[...]))
+                #expect(try reader.next() == nil)
+            }
+        }
+
+        @Test
+        func `a line end that nothing follows is not content`() throws {
+            for end in ["\r", "\n", "\r\n"] {
+                let bytes = [Byte](utf8: "--b\r\n\r\ntext" + end)
+                let (events, failure) = try Self.outcome([bytes[...]], boundary: "b")
+                #expect(Self.texts(events) == ["fields ", "content text"])
+                #expect(failure == .unclosed)
+            }
+        }
+
+        @Test
+        func `limit on a header block holds for a line that has not ended and for the space after a boundary`() throws {
+            for (text, isWithin) in [("a: 1", true), ("a: 12", false)] {
+                var reader = Multipart.Reader(boundary: try .init("b"), limits: .init(header: 4))
+                reader.append([Byte](utf8: "--b\r\n" + text))
+                if isWithin {
+                    #expect(try reader.next() == nil)
+                } else {
+                    #expect(throws: Multipart.Reader.Error.headerLimit) { try reader.next() }
+                }
+            }
+            #expect(try Self.failure("--b    \r\n\r\n\r\n--b--", limits: .init(header: 4)) == nil)
+            #expect(try Self.failure("--b     \r\n\r\n\r\n--b--", limits: .init(header: 4)) == .headerLimit)
+            #expect(try Self.failure("--b\r\n\r\n\r\n--b--  ", limits: .init(header: 4)) == nil)
+            #expect(try Self.failure("--b\r\n\r\n\r\n--b--   ", limits: .init(header: 4)) == .headerLimit)
+        }
+    }
 #endif

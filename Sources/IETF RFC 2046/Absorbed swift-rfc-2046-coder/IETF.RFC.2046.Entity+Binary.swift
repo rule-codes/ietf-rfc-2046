@@ -12,10 +12,10 @@
         static let depthLimit = 32
 
         init(bytes: ArraySlice<Byte>, default type: IETF.RFC.`2045`.ContentType, depth: Int) {
-            let blank = Lines(bytes).first(where: \.isEmpty)?.startIndex ?? bytes.endIndex
+            let (header, content) = Lines.split(bytes)
             self.init(
-                header: bytes[..<blank],
-                content: bytes[Lines.next(after: blank, in: bytes)...],
+                header: header,
+                content: content,
                 default: type,
                 depth: depth
             )
@@ -59,13 +59,14 @@
                     value.append(contentsOf: line)
                     continue
                 }
-                let separator = line.firstIndex(of: ASCII.Code.colon.byte)
-                if malformed == nil, !isFieldName(line[..<(separator ?? line.startIndex)]) { malformed = line }
-                if let separator {
-                    finishField()
-                    name = line[..<separator]
-                    value = line[(separator + 1)...]
+                guard let separator = line.firstIndex(of: ASCII.Code.colon.byte) else {
+                    if malformed == nil { malformed = line }
+                    continue
                 }
+                if malformed == nil, !isFieldName(line[..<separator]) { malformed = line }
+                finishField()
+                name = line[..<separator]
+                value = line[separator...].dropFirst()
             }
             finishField()
             return (fields, malformed)
@@ -154,9 +155,9 @@
 
         static func trimmed(_ bytes: ArraySlice<Byte>) -> ArraySlice<Byte> {
             let isWhitespace: (Byte) -> Bool = { isSpace($0) || $0 == ASCII.Code.cr.byte || $0 == ASCII.Code.lf.byte }
-            let start = bytes.firstIndex { !isWhitespace($0) } ?? bytes.endIndex
-            let end = bytes.lastIndex { !isWhitespace($0) }.map { $0 + 1 } ?? start
-            return bytes[start..<end]
+            var trimmed = bytes.drop(while: isWhitespace)
+            while let last = trimmed.last, isWhitespace(last) { _ = trimmed.popLast() }
+            return trimmed
         }
     }
 #endif

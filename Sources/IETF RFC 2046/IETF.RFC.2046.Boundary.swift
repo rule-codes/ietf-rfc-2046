@@ -7,7 +7,7 @@ extension IETF.RFC.`2046` {
 
         public let rawValue: String
 
-        public init(
+        init(
             __unchecked _: Void,
             rawValue: String
         ) {

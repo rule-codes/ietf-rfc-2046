@@ -13,7 +13,8 @@ struct `Multipart Codable Tests` {
             parts: [.init(contentType: .textPlain, text: "Hello")],
             boundary: IETF.RFC.`2046`.Boundary("frontier"),
             preamble: "before",
-            epilogue: "after"
+            epilogue: "after",
+            additionalParameters: [.init("type"): "text/plain"]
         )
         let decoded = try JSONDecoder().decode(
             IETF.RFC.`2046`.Multipart.self,
@@ -35,6 +36,16 @@ struct `Multipart Codable Tests` {
         let json = #"{"subtype":"mixed","boundary":"frontier","parts":[]}"#
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(IETF.RFC.`2046`.Multipart.self, from: Data(json.utf8))
+        }
+    }
+
+    @Test
+    func `a subtype that is empty or past ASCII is refused`() {
+        for subtype in ["", "é"] {
+            let json = "[\"\(subtype)\"]"
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode([IETF.RFC.`2046`.Multipart.Subtype].self, from: Data(json.utf8))
+            }
         }
     }
 }

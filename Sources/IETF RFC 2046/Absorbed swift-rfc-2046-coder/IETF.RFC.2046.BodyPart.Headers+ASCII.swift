@@ -33,35 +33,35 @@
 
         private func write<Buffer: RangeReplaceableCollection<Byte>>(into buffer: inout Buffer) {
             var value: [Byte] = []
-            let width = contentDisposition?.type == .formData ? Int.max : Self.foldingWidth
+            let isFormData = contentDisposition?.type == .formData
 
             if let contentDisposition {
-                if width == .max {
+                if isFormData {
                     Scan.append("Content-Disposition: ", into: &buffer)
                     IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &buffer)
                     Scan.append("\r\n", into: &buffer)
                 } else {
                     IETF.RFC.`2183`.ContentDisposition.serialize(contentDisposition, into: &value)
-                    Self.append("Content-Disposition", value, within: width, into: &buffer)
+                    Self.append("Content-Disposition", value, into: &buffer)
                 }
             }
 
             if let contentType {
-                if width == .max {
+                if isFormData {
                     Scan.append("Content-Type: ", into: &buffer)
                     IETF.RFC.`2045`.ContentType.serialize(contentType, into: &buffer)
                     Scan.append("\r\n", into: &buffer)
                 } else {
                     value.removeAll(keepingCapacity: true)
                     IETF.RFC.`2045`.ContentType.serialize(contentType, into: &value)
-                    Self.append("Content-Type", value, within: width, into: &buffer)
+                    Self.append("Content-Type", value, into: &buffer)
                 }
             }
 
             if let contentTransferEncoding {
                 value.removeAll(keepingCapacity: true)
                 IETF.RFC.`2045`.ContentTransferEncoding.serialize(contentTransferEncoding, into: &value)
-                Self.append("Content-Transfer-Encoding", value, within: width, into: &buffer)
+                Self.append("Content-Transfer-Encoding", value, into: &buffer)
             }
 
             for header in custom {
@@ -75,50 +75,46 @@
         private static func append<Buffer: RangeReplaceableCollection<Byte>>(
             _ name: String,
             _ value: [Byte],
-            within limit: Int,
             into buffer: inout Buffer
         ) {
             Scan.append(name, into: &buffer)
             Scan.append(": ", into: &buffer)
-            var width = name.utf8.count + 2
-            var start = value.startIndex
-            while true {
-                let end = segmentEnd(of: value, from: start)
-                let segment = value[start..<end]
-                if start != value.startIndex {
-                    Scan.append(";", into: &buffer)
-                    width += 1
-                    if width + segment.count > limit {
-                        Scan.append("\r\n", into: &buffer)
-                        width = 0
-                    }
+            var segment = segment(of: value[...])
+            buffer.append(contentsOf: segment)
+            var width = min(name.utf8.count + 2 + segment.count, foldingWidth)
+            var rest = value.dropFirst(segment.count)
+            while rest.popFirst() != nil {
+                Scan.append(";", into: &buffer)
+                segment = Self.segment(of: rest)
+                width += 1 + segment.count
+                if width > foldingWidth {
+                    Scan.append("\r\n", into: &buffer)
+                    width = min(segment.count, foldingWidth)
                 }
                 buffer.append(contentsOf: segment)
-                width += segment.count
-                guard end != value.endIndex else { break }
-                start = end + 1
+                rest = rest.dropFirst(segment.count)
             }
             Scan.append("\r\n", into: &buffer)
         }
 
         private static var foldingWidth: Int { 78 }
 
-        private static func segmentEnd(of value: [Byte], from start: Int) -> Int {
+        private static func segment(of value: ArraySlice<Byte>) -> ArraySlice<Byte> {
             var quoted = false
             var escaped = false
-            for index in start..<value.endIndex {
+            for index in value.indices {
                 if escaped {
                     escaped = false
                     continue
                 }
                 switch value[index].bitPattern {
                 case 0x5C where quoted: escaped = true
-                case 0x22: quoted.toggle()
-                case 0x3B where !quoted && index + 1 < value.endIndex && value[index + 1] == ASCII.Code.space.byte: return index
+                case 0x22: quoted = !quoted
+                case 0x3B where !quoted && index + 1 < value.endIndex && value[index + 1] == ASCII.Code.space.byte: return value[..<index]
                 default: break
                 }
             }
-            return value.endIndex
+            return value
         }
     }
 

@@ -18,8 +18,8 @@
                 } catch {
                     return
                 }
-                if epilogue.last == ASCII.Code.lf.byte { epilogue.removeLast() }
-                if epilogue.last == ASCII.Code.cr.byte { epilogue.removeLast() }
+                if epilogue.last == ASCII.Code.lf.byte { _ = epilogue.popLast() }
+                if epilogue.last == ASCII.Code.cr.byte { _ = epilogue.popLast() }
             }
         }
     }
@@ -30,18 +30,16 @@
             switch step {
             case .preamble(let bytes): preamble += bytes
             case .header(let bytes): parts.append(Part(header: bytes, content: []))
-            case .content(let bytes): Self.join(bytes, to: &parts[parts.index(before: parts.endIndex)].content)
+
+            case .content(let bytes):
+                if var part = parts.popLast() {
+                    part.content = bytes
+                    parts.append(part)
+                }
+
             case .partEnd: break
             case .end: isClosed = true
             case .epilogue(let bytes): epilogue += bytes
-            }
-        }
-
-        private static func join(_ bytes: ArraySlice<Byte>, to content: inout ArraySlice<Byte>) {
-            if content.isEmpty {
-                content = bytes
-            } else {
-                content += bytes
             }
         }
     }

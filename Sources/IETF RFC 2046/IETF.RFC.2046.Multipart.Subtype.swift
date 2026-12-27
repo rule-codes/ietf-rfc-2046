@@ -36,7 +36,12 @@ extension IETF.RFC.`2046`.Multipart.Subtype {
             throw Error.empty
         }
 
-        self.init(__unchecked: (), rawValue: String(string).lowercased())
+        let value = String(string)
+        guard value.utf8.allSatisfy({ $0 < 0x80 }) else {
+            throw Error.notASCII(value)
+        }
+
+        self.init(__unchecked: (), rawValue: value.lowercased())
     }
 }
 

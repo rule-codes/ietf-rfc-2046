@@ -37,10 +37,11 @@
         public init(_ multipart: IETF.RFC.`2046`.Multipart) {
             self = []
             let delimiterCount = multipart.boundary.description.utf8.count + 6
+            let textCount = (multipart.preamble ?? "").utf8.count + (multipart.epilogue ?? "").utf8.count + 4
             reserveCapacity(
-                (multipart.preamble.map { $0.utf8.count + 2 } ?? 0)
-                    + multipart.parts.reduce(delimiterCount) { $0 + delimiterCount + 2 + $1.content.bytes.count }
-                    + (multipart.epilogue.map { $0.utf8.count + 2 } ?? 0)
+                multipart.parts.reduce(textCount + delimiterCount) {
+                    Swift::min($0, Int.max / 4) + delimiterCount + 2 + $1.content.bytes.count
+                }
             )
             IETF.RFC.`2046`.Multipart.serialize(multipart, into: &self)
         }

@@ -58,7 +58,7 @@
             case .epilogue:
                 guard start < buffer.count else { return nil }
                 defer { start = buffer.count }
-                return .epilogue(buffer[start...])
+                return .epilogue(bytes(from: start, to: buffer.count))
 
             case .torn: return nil
             }
@@ -76,9 +76,9 @@
                     isLineStart = false
                     search = start
 
-                case .interior, .closing:
-                    pass(delimiter, afterText: start..<start)
-                    return try next()
+                case .line(let next, let isClosing):
+                    pass(to: next, isClosing: isClosing, textEnd: start)
+                    return try self.next()
                 }
             }
             while let end = lineEnd(from: search) {
@@ -92,8 +92,8 @@
                     if isFinal, next == buffer.count { return piece(upTo: end) }
                     search = next
 
-                case .interior, .closing:
-                    pass(delimiter, afterText: start..<end)
+                case .line(let next, let isClosing):
+                    pass(to: next, isClosing: isClosing, textEnd: end)
                     return try self.next()
                 }
             }
@@ -104,28 +104,24 @@
         private mutating func piece(upTo end: Int) -> Step? {
             guard start < end else { return nil }
             defer { start = end }
-            return step(buffer[start..<end])
+            return step(bytes(from: start, to: end))
         }
 
         private func step(_ text: ArraySlice<Byte>) -> Step {
             phase == .preamble ? .preamble(text) : .content(text)
         }
 
-        private mutating func pass(_ delimiter: Delimiter, afterText text: Range<Int>) {
-            let preceding = text.isEmpty ? nil : step(buffer[text])
+        private mutating func pass(to next: Int, isClosing: Bool, textEnd end: Int) {
+            let preceding = start < end ? step(bytes(from: start, to: end)) : nil
             let endsPart = phase != .preamble
-            switch delimiter {
-            case .interior(let next):
-                parts += 1
-                phase = .header
-                (start, line, search) = (next, next, next)
-
-            case .closing(let next):
+            if isClosing {
                 pending.append(.end)
                 phase = .epilogue
                 start = next
-
-            case .absent, .undecided: break
+            } else {
+                parts += 1
+                phase = .header
+                (start, line, search) = (next, next, next)
             }
             if endsPart { pending.append(.partEnd) }
             if let preceding { pending.append(preceding) }
@@ -140,22 +136,23 @@
                 switch delimiter {
                 case .undecided: return nil
 
-                case .interior, .closing:
-                    let block = buffer[start..<line]
-                    pass(delimiter, afterText: line..<line)
+                case .line(let next, let isClosing):
+                    let block = bytes(from: start, to: line)
+                    pass(to: next, isClosing: isClosing, textEnd: start)
                     return .header(block)
 
                 case .absent: break
                 }
                 guard let end = lineEnd(from: max(search, line)) else {
                     search = buffer.count
-                    guard UInt(search - start) <= limits.header else { throw .headerLimit }
+                    let block = bytes(from: start, to: search)
+                    guard UInt(block.count) <= limits.header else { throw .headerLimit }
                     guard isFinal else { return nil }
                     phase = .torn
-                    return .header(buffer[start...])
+                    return .header(block)
                 }
                 search = end
-                guard UInt(end - start) <= limits.header else { throw .headerLimit }
+                guard UInt(bytes(from: start, to: end).count) <= limits.header else { throw .headerLimit }
                 guard let next = lineStart(after: end) else { return nil }
                 if end == line {
                     defer {
@@ -163,7 +160,7 @@
                         isLineStart = true
                         phase = .content
                     }
-                    return .header(buffer[start..<line])
+                    return .header(bytes(from: start, to: line))
                 }
                 line = next
             }
@@ -171,9 +168,14 @@
     }
 
     extension IETF.RFC.`2046`.Multipart.Splitter {
+        @inline(always)
+        private func bytes(from start: Int, to end: Int) -> ArraySlice<Byte> {
+            buffer[start..<end]
+        }
+
         private func lineEnd(from index: Int) -> Int? {
             var from = index
-            while let end = buffer[from...].firstIndex(where: { Self.isLineEnd($0) }) {
+            while let end = bytes(from: from, to: buffer.count).firstIndex(where: { Self.isLineEnd($0) }) {
                 if isLineEnd(at: end) { return end }
                 from = end + 1
             }
@@ -188,27 +190,24 @@
         }
 
         private func delimiter(at index: Int) throws(IETF.RFC.`2046`.Multipart.Reader.Error) -> Delimiter {
-            let shared = zip(buffer[index...], dash).prefix { $0 == $1 }.count
-            guard shared == dash.count else {
-                return index + shared == buffer.count && !isFinal ? .undecided : .absent
+            let rest = bytes(from: index, to: buffer.count)
+            guard rest.starts(with: dash) else {
+                return !isFinal && dash.starts(with: rest) ? .undecided : .absent
             }
-            var end = index + shared
-            let hyphens = buffer[end...].prefix(2).prefix { $0 == ASCII.Code.hyphen.byte }.count
-            if hyphens == 1 {
-                return buffer.index(after: end) == buffer.endIndex && !isFinal ? .undecided : .absent
-            }
-            end += hyphens
-            end += buffer[end...].prefix { $0 == ASCII.Code.space.byte || $0 == ASCII.Code.htab.byte }.count
-            guard UInt(end - index - dash.count) <= limits.header else { throw .headerLimit }
-            var next = end
-            if end < buffer.count {
-                guard isLineEnd(at: end) else { return .absent }
-                guard let start = lineStart(after: end) else { return .undecided }
+            let suffix = rest.dropFirst(dash.count)
+            let hyphens = suffix.prefix(2).prefix { $0 == ASCII.Code.hyphen.byte }.count
+            if hyphens == 1 { return suffix.count == 1 && !isFinal ? .undecided : .absent }
+            let padding = suffix.dropFirst(hyphens).prefix { $0 == ASCII.Code.space.byte || $0 == ASCII.Code.htab.byte }
+            guard UInt(hyphens + padding.count) <= limits.header else { throw .headerLimit }
+            var next = padding.endIndex
+            if next < buffer.count {
+                guard isLineEnd(at: next) else { return .absent }
+                guard let start = lineStart(after: next) else { return .undecided }
                 next = start
             } else if !isFinal {
                 return .undecided
             }
-            return hyphens == 0 ? .interior(next: next) : .closing(next: next)
+            return .line(next: next, isClosing: hyphens == 2)
         }
 
         private func isLineEnd(at index: Int) -> Bool {

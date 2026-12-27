@@ -37,25 +37,23 @@
         public init<Bytes: Swift::Collection>(binary bytes: Bytes) throws(Error)
         where Bytes.Element == Byte {
             let bytes = [Byte](bytes)
-            let separator = Self.separator(in: bytes)
+            let (header, encoded) = Self.split(bytes)
 
             let headers: Headers
             do throws(Headers.Error) {
-                headers = try Headers(lines: bytes[..<(separator?.lowerBound ?? bytes.endIndex)])
+                headers = try Headers(lines: header)
             } catch {
                 throw Error.invalidHeaders("\(error)")
             }
 
-            guard let separator else {
+            guard let encoded else {
                 self.init(headers: headers, content: Content([]))
                 return
             }
 
-            let contentBytes = [Byte](bytes[separator.upperBound...])
-
             guard
                 let decoded = Content.decoding(
-                    contentBytes,
+                    [Byte](encoded),
                     transferEncoding: headers.contentTransferEncoding
                 )
             else {
@@ -65,15 +63,24 @@
             self.init(headers: headers, content: Content(decoded))
         }
 
-        private static func separator(in bytes: [Byte]) -> Range<Int>? {
-            let cr = ASCII.Code.cr.byte
-            let lf = ASCII.Code.lf.byte
-            let crlfs = bytes.indices.dropLast(3).first { index in
-                bytes[index] == cr && bytes[index + 1] == lf && bytes[index + 2] == cr && bytes[index + 3] == lf
+        private static func split(_ bytes: [Byte]) -> (header: ArraySlice<Byte>, content: ArraySlice<Byte>?) {
+            split(bytes, at: "\r\n\r\n", first: ASCII.Code.cr.byte)
+                ?? split(bytes, at: "\n\n", first: ASCII.Code.lf.byte)
+                ?? (bytes[...], nil)
+        }
+
+        private static func split(
+            _ bytes: [Byte],
+            at blank: String,
+            first: Byte
+        ) -> (header: ArraySlice<Byte>, content: ArraySlice<Byte>?)? {
+            for index in bytes.indices where bytes[index] == first {
+                let rest = bytes[index...]
+                if rest.lazy.map(\.bitPattern).starts(with: blank.utf8) {
+                    return (bytes[..<index], rest.dropFirst(blank.utf8.count))
+                }
             }
-            if let crlfs { return crlfs..<(crlfs + 4) }
-            let lfs = bytes.indices.dropLast().first { bytes[$0] == lf && bytes[$0 + 1] == lf }
-            return lfs.map { $0..<($0 + 2) }
+            return nil
         }
     }
 #endif
