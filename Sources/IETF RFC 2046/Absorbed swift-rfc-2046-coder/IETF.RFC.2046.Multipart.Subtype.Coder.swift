@@ -23,10 +23,10 @@
 
         public borrowing func parse(_ input: inout Input) throws(Failure) -> Output {
             let start = input.checkpoint
-            let bytes = Scan.run(&input) { byte in
+            let bytes = input.take(while: { byte in
                 let code = byte.bitPattern
                 return code > 0x20 && code != 0x3B
-            }
+            })
             do throws(Failure) {
                 return try IETF.RFC.`2046`.Multipart.Subtype(ascii: bytes)
             } catch {

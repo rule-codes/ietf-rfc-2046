@@ -24,7 +24,7 @@
 
         public borrowing func parse(_ input: inout Input) throws(Failure) -> Output {
             let start = input.checkpoint
-            let bytes = Scan.rest(&input)
+            let bytes = input.take(while: { _ in true })
             do throws(Failure) {
                 return try IETF.RFC.`2046`.BodyPart(binary: bytes)
             } catch {
