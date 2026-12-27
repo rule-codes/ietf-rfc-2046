@@ -186,5 +186,32 @@
                     == "before\r\n--b\r\n\r\na\r\n--b\r\n\r\na\r\n--b--\r\nafter\r\n"
             )
         }
+
+        @Test
+        func `a long content type is folded, but not beside form data`() throws {
+            let (first, second) = (String(repeating: "a", count: 40), String(repeating: "b", count: 40))
+            func written(_ type: IETF.RFC.`2183`.DispositionType) throws -> String {
+                Headers(
+                    contentDisposition: .init(type: type),
+                    contentType: try .init(type: "a", subtype: "b", parameters: [.init("x"): first, .init("y"): second])
+                ).description
+            }
+            #expect(
+                try written(.formData)
+                    == "Content-Disposition: form-data\r\nContent-Type: a/b; x=\(first); y=\(second)\r\n"
+            )
+            #expect(
+                try written(.attachment)
+                    == "Content-Disposition: attachment\r\nContent-Type: a/b; x=\(first);\r\n y=\(second)\r\n"
+            )
+        }
+
+        @Test
+        func `each other header stands on a line of its own`() throws {
+            let headers = Headers(custom: [
+                .init(name: try .init("X-a"), value: 1), .init(name: try .init("X-b"), value: 2),
+            ])
+            #expect(headers.description == "X-a: 1\r\nX-b: 2\r\n")
+        }
     }
 #endif
