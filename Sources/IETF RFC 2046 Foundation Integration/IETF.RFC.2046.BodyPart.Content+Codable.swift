@@ -11,6 +11,6 @@ extension IETF.RFC.`2046`.BodyPart.Content: Encodable, Decodable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
-        try container.encode(rawValue.map(\.bitPattern))
+        try container.encode(rawValue.map { $0.bitPattern })
     }
 }

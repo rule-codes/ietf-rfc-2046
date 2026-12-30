@@ -76,7 +76,7 @@
         ) -> (header: ArraySlice<Byte>, content: ArraySlice<Byte>?)? {
             for index in bytes.indices where bytes[index] == first {
                 let rest = bytes[index...]
-                if rest.lazy.map(\.bitPattern).starts(with: blank.utf8) {
+                if rest.lazy.map({ $0.bitPattern }).starts(with: blank.utf8) {
                     return (bytes[..<index], rest.dropFirst(blank.utf8.count))
                 }
             }

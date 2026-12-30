@@ -51,7 +51,7 @@
         ) -> [Byte] {
             switch transferEncoding {
             case .base64:
-                return IETF.RFC.`2045`.Base64.encode(bytes).map(\.byte)
+                return IETF.RFC.`2045`.Base64.encode(bytes).map { $0.byte }
 
             case .quotedPrintable:
                 return IETF.RFC.`2046`.QuotedPrintable.encode(bytes)
