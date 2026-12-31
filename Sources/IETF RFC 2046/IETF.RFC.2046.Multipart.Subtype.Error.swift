@@ -19,3 +19,5 @@ extension IETF.RFC.`2046`.Multipart.Subtype.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`2046`.Multipart.Subtype.Error: Swift.Hashable {}

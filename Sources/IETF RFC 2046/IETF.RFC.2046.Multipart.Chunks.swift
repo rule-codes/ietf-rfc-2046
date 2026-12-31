@@ -26,4 +26,7 @@
             AsyncIterator(base: base.makeAsyncIterator(), writer: writer)
         }
     }
+
+    extension IETF.RFC.`2046`.Multipart.Chunks: Swift.Equatable where Base: Swift.Equatable {}
+    extension IETF.RFC.`2046`.Multipart.Chunks: Swift.Hashable where Base: Swift.Hashable {}
 #endif

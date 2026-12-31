@@ -3,7 +3,7 @@ public import Byte
 extension IETF.RFC.`2046`.Multipart {
 
     @frozen
-    public enum Event: Hashable, Sendable {
+    public enum Event: Hashable {
 
         case fields([IETF.RFC.`2046`.Entity.Field])
 
