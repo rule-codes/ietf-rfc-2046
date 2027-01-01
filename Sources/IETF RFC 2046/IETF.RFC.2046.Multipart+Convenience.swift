@@ -5,15 +5,18 @@ extension IETF.RFC.`2046`.Multipart {
     public static func alternative(
         textContent: some StringProtocol,
         htmlContent: some StringProtocol
-    ) throws(Error) -> Self {
-        let parts: [IETF.RFC.`2046`.BodyPart] = [
-            .init(contentType: .textPlainUTF8, text: textContent),
-            .init(contentType: .textHTMLUTF8, text: htmlContent),
-        ]
-        return try Self(
+    ) -> Self {
+        Self(
+            __unchecked: (),
             subtype: .alternative,
-            parts: parts,
-            boundary: .random()
+            parts: [
+                .init(contentType: .textPlainUTF8, text: textContent),
+                .init(contentType: .textHTMLUTF8, text: htmlContent),
+            ],
+            boundary: .random(),
+            preamble: nil,
+            epilogue: nil,
+            additionalParameters: [:]
         )
     }
 

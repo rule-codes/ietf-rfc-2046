@@ -40,17 +40,25 @@
         }
 
         @Test
+        func `IETF.RFC.2046.Multipart.init(subtype:first:rest:boundary:) keeps one array of parts`() {
+            let part = IETF.RFC.`2046`.BodyPart(contentType: .textPlain, text: "a")
+            let boundary = IETF.RFC.`2046`.Boundary.random()
+            // CEILING: the multipart keeps the array of its parts.
+            Self.record("IETF.RFC.`2046`.Multipart.init(subtype:first:rest:boundary:)", expected: 1) {
+                Benchmark.consume(
+                    IETF.RFC.`2046`.Multipart(subtype: .mixed, first: part, rest: [], boundary: boundary)
+                )
+            }
+        }
+
+        @Test
         func `IETF.RFC.2046.Multipart.alternative(textContent:htmlContent:) keeps two parts`() {
             // CEILING: the multipart keeps the array of its parts, the content of each and its
             // random boundary.
             Self.record("IETF.RFC.`2046`.Multipart.alternative(textContent:htmlContent:)", expected: 4) {
-                do throws(IETF.RFC.`2046`.Multipart.Error) {
-                    Benchmark.consume(
-                        try IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "a")
-                    )
-                } catch {
-                    Benchmark.consume(error)
-                }
+                Benchmark.consume(
+                    IETF.RFC.`2046`.Multipart.alternative(textContent: "a", htmlContent: "a")
+                )
             }
         }
 

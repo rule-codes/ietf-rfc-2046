@@ -83,6 +83,12 @@
             let parts = IETF.RFC.`2046`.Entity.Test.parts(entity)
             let alternatives = parts.first.map(IETF.RFC.`2046`.Entity.Test.parts) ?? []
 
+            if case .multipart(let outer) = entity.body, case .multipart(let inner) = parts.first?.body {
+                #expect(outer.subtype == .mixed)
+                #expect(inner.subtype == .alternative)
+            } else {
+                Issue.record("The message and its first part hold a multipart")
+            }
             #expect(parts.count == 2)
             #expect(alternatives.count == 2)
             #expect(IETF.RFC.`2046`.Entity.Test.text(alternatives.first?.content) == "Plain body")

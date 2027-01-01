@@ -1,3 +1,5 @@
+import IETF_RFC_2045
+
 extension IETF.RFC.`2046`.Multipart {
 
     public struct Subtype: Sendable {
@@ -42,6 +44,10 @@ extension IETF.RFC.`2046`.Multipart.Subtype {
         }
 
         self.init(__unchecked: (), rawValue: value.lowercased())
+    }
+
+    init(_ name: IETF.RFC.`6838`.MediaType.Name) {
+        self.init(__unchecked: (), rawValue: name.description)
     }
 }
 

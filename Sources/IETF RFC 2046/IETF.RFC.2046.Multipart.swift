@@ -65,6 +65,27 @@ extension IETF.RFC.`2046` {
                 additionalParameters: additionalParameters
             )
         }
+
+        public init(
+            subtype: Subtype,
+            first: BodyPart,
+            rest: [BodyPart],
+            boundary: Boundary
+        ) {
+            var parts: [BodyPart] = []
+            parts.reserveCapacity(1 &+ rest.count)
+            parts.append(first)
+            parts.append(contentsOf: rest)
+            self.init(
+                __unchecked: (),
+                subtype: subtype,
+                parts: parts,
+                boundary: boundary,
+                preamble: nil,
+                epilogue: nil,
+                additionalParameters: [:]
+            )
+        }
     }
 }
 

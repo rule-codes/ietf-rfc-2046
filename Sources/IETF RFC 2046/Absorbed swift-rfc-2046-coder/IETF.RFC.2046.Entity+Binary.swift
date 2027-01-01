@@ -111,7 +111,7 @@
                 let inner: IETF.RFC.`2045`.ContentType = subtype == "digest" ? message : .textPlain
                 return .multipart(
                     IETF.RFC.`2046`.Entity.Body.Multipart(
-                        subtype: Self.subtype(subtype),
+                        subtype: IETF.RFC.`2046`.Multipart.Subtype(contentType.subtype),
                         preamble: [Byte](split.preamble),
                         parts: split.parts.map { part in
                             IETF.RFC.`2046`.Entity(
@@ -140,14 +140,6 @@
                 return .textPlain
             }
         }()
-
-        static func subtype(_ name: String) -> IETF.RFC.`2046`.Multipart.Subtype {
-            do throws(IETF.RFC.`2046`.Multipart.Subtype.Error) {
-                return try IETF.RFC.`2046`.Multipart.Subtype(name)
-            } catch {
-                return .mixed
-            }
-        }
 
         static func isSpace(_ byte: Byte) -> Bool {
             byte == ASCII.Code.space.byte || byte == ASCII.Code.htab.byte

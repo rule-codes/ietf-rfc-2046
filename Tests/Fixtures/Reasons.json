@@ -1,14 +1,14 @@
 [
   {
     "place": "Sources/IETF RFC 2046/Absorbed swift-rfc-2046-coder/IETF.RFC.2046.BodyPart.Headers+ASCII.swift serialize call",
-    "digest": "ef917c7d72102bd7-c5c858a9abe9a32d",
+    "digest": "ef917c7d72102bd7-b5f2be7a381ad975",
     "claim": "precondition",
     "reason": "`ASCII.Serializable` fixes this signature, which can neither throw nor return nothing. The bytes are ASCII unless a value in the headers was made by an initializer named `__unchecked` with text past ASCII, such as `IETF.RFC.5322.Header.Name(__unchecked:rawValue:)`: the condition belongs to that declaration, and every checked initializer refuses such text.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/Absorbed swift-rfc-2046-coder/IETF.RFC.2046.BodyPart.Headers+ASCII.swift append arithmetic",
-    "digest": "e21c7e789a5c580f-5b04a468f906c250",
+    "digest": "e21c7e789a5c580f-7e38826153376fb4",
     "claim": "safe",
     "reason": "`width` is at most `foldingWidth`, 78, at each pass: `min(_, foldingWidth)` makes its first value and its value after a fold, and without a fold the test `width > foldingWidth` has just failed. `segment` is a part of `value`, an array in memory, so 79 more than its count fits an Int.",
     "writer": 11716
@@ -22,91 +22,91 @@
   },
   {
     "place": "Sources/IETF RFC 2046/Absorbed swift-rfc-2046-coder/Scan.swift append call",
-    "digest": "f3e6a2b792905213-7e0a9bba0a207429",
+    "digest": "f3e6a2b792905213-42eda5efb46a1e23",
     "claim": "safe",
-    "reason": "Two functions call this overload: `serialize(_:into:)` of `Boundary` and of `Multipart.Subtype`, both with their `rawValue`. Each is ASCII: `Boundary.init(_:)` throws `notASCII` or `invalidCharacter` for any other byte, `Boundary.random(using:)` writes hyphens, letters, digits and an underscore, `Subtype.init(_:)` tests that each byte is below 0x80 before it lowercases, and the other subtypes are literals of `Subtype`. The initializers named `__unchecked` are internal and have no other caller.",
-    "writer": 11716
+    "reason": "Two functions call this overload: `serialize(_:into:)` of `Boundary` and of `Multipart.Subtype`, both with their `rawValue`. Each is ASCII: `Boundary.init(_:)` throws `notASCII` or `invalidCharacter` for any other byte, `Boundary.random(using:)` writes hyphens, letters, digits and an underscore, `Subtype.init(_:)` tests that each byte is below 0x80 before it lowercases, `Subtype.init(_:)` of a media type name is internal and its one caller, `Entity.body(_:contentType:depth:)`, hands over a name that reading a content type has checked, and the other subtypes are literals of `Subtype`. The initializers named `__unchecked` are internal and have no other caller.",
+    "writer": 12554
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.BodyPart.Content.swift init arithmetic",
-    "digest": "05e350b0a29a9d70-4c042cac4e86e43e",
+    "digest": "05e350b0a29a9d70-a93049a6c80c07fc",
     "claim": "safe",
     "reason": "`canonical(_:_:)` calls this closure at most twice for each byte of `bytes`. The two callers of `init(canonicalizing:)` are `init(text:)`, which hands over an array, and `BodyPart.init(contentType:text:)`, which hands over the UTF-8 of a string: both stand in memory, so twice their count is far below the largest Int.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift discardRead precondition",
-    "digest": "4ca21ae172cbdf90-d44abc977e1000c9",
+    "digest": "4ca21ae172cbdf90-729ae4f333abbd9f",
     "claim": "safe",
     "reason": "`start` is from 0 to `buffer.count`, so there are that many bytes to remove. `start` is 0 at first and in `discardRead()`; every other write takes `buffer.count` (`next()`), an `end` that `piece(upTo:)` has tested to lie above `start`, or the `next` of `lineStart(after:)` or of `delimiter(at:)`, all at most `buffer.count`. `append(_:)` calls this function before it adds bytes, and nothing else takes bytes away.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift discardRead arithmetic",
-    "digest": "eb416e8fed418752-d44abc977e1000c9",
+    "digest": "eb416e8fed418752-729ae4f333abbd9f",
     "claim": "safe",
     "reason": "Both numbers are places in `buffer`, from 0 to `buffer.count`, so their difference fits an Int. `start` is 0 at first and in `discardRead()`; every other write takes `buffer.count` (`next()`), an `end` that `piece(upTo:)` has tested to lie above `start`, or the `next` of `lineStart(after:)` or of `delimiter(at:)`, all at most `buffer.count`. `line` is 0 at first, never below 0 after `max(0, _)` here, and else set to such a place by `pass(to:isClosing:textEnd:)`, `text()` or `header()`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift discardRead arithmetic",
-    "digest": "94617b3ee3e50ea8-d44abc977e1000c9",
+    "digest": "94617b3ee3e50ea8-729ae4f333abbd9f",
     "claim": "safe",
     "reason": "Both numbers are places in `buffer`, from 0 to `buffer.count`, so their difference fits an Int. `start` is 0 at first and in `discardRead()`; every other write takes `buffer.count` (`next()`), an `end` that `piece(upTo:)` has tested to lie above `start`, or the `next` of `lineStart(after:)` or of `delimiter(at:)`, all at most `buffer.count`. `search` is 0 at first, never below 0 after `max(0, _)` here, and else set to such a place by `pass(to:isClosing:textEnd:)`, `text()` or `header()`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift bytes index",
-    "digest": "b6a29c01362ade35-ba874fecc6f77f2f",
+    "digest": "b6a29c01362ade35-8f46737ecc217c75",
     "claim": "safe",
     "reason": "Every caller hands over places of `buffer` in order: `end` is `buffer.count`, or lies at or above `start`. `start` is 0 at first and in `discardRead()`; every other write takes `buffer.count` (`next()`), an `end` that `piece(upTo:)` has tested to lie above `start`, or the `next` of `lineStart(after:)` or of `delimiter(at:)`, all at most `buffer.count`. `piece(upTo:)` and `pass(to:isClosing:textEnd:)` test `start < end`; `header()` hands over `line`, which begins at `start` and only grows, or an `end` that `lineEnd(from: max(search, line))` found; `lineEnd(from:)` hands over `search`, `line` or the place after a byte it found; `delimiter(at:)` hands over `start`, `line` or the `next` of `lineStart(after:)`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift bytes range",
-    "digest": "e8702270daac3f38-ba874fecc6f77f2f",
+    "digest": "e8702270daac3f38-8f46737ecc217c75",
     "claim": "safe",
     "reason": "No caller hands over an `end` below `start`. `start` is 0 at first and in `discardRead()`; every other write takes `buffer.count` (`next()`), an `end` that `piece(upTo:)` has tested to lie above `start`, or the `next` of `lineStart(after:)` or of `delimiter(at:)`, all at most `buffer.count`. `piece(upTo:)` and `pass(to:isClosing:textEnd:)` test `start < end` first, `header()` hands over a `line` that begins at `start` and only grows, or a line end found at or after it, and every other caller ends at `buffer.count`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift lineEnd arithmetic",
-    "digest": "d3712c47a74c7616-1950ba3202669fa3",
+    "digest": "d3712c47a74c7616-057a6a08b7607f01",
     "claim": "safe",
     "reason": "`end` is an index that `firstIndex(where:)` in the condition of the loop found in `buffer`, so it is below `buffer.count`, and the next place is at most that count.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift lineStart arithmetic",
-    "digest": "48435081f08162d8-ac81eb22f10a925c",
+    "digest": "48435081f08162d8-55d85ef2e6f54042",
     "claim": "safe",
     "reason": "`end` is the place of a byte of `buffer`: `text()` and `header()` hand over what `lineEnd(from:)` found, and `delimiter(at:)` hands over `next` after its test `next < buffer.count`. So the next place is at most `buffer.count`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift lineStart index",
-    "digest": "87a4017a87f4f97e-ac81eb22f10a925c",
+    "digest": "87a4017a87f4f97e-55d85ef2e6f54042",
     "claim": "safe",
     "reason": "`end` is the place of a byte of `buffer`: `text()` and `header()` hand over what `lineEnd(from:)` found, and `delimiter(at:)` hands over `next` after its test `next < buffer.count`.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift isLineEnd index",
-    "digest": "bfb7fb31af52a45b-1cef0cbb48f7e4ab",
+    "digest": "bfb7fb31af52a45b-d62c09c32647059f",
     "claim": "safe",
     "reason": "`index` is the place of a byte of `buffer`: `lineEnd(from:)` hands over what its `firstIndex(where:)` found, and `delimiter(at:)` hands over `next` after its test `next < buffer.count`. This is the test for line breaks of any kind.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift isLineEnd index",
-    "digest": "4cd17403fec3b02c-1cef0cbb48f7e4ab",
+    "digest": "4cd17403fec3b02c-d62c09c32647059f",
     "claim": "safe",
     "reason": "`index` is the place of a byte of `buffer`: `lineEnd(from:)` hands over what its `firstIndex(where:)` found, and `delimiter(at:)` hands over `next` after its test `next < buffer.count`. This is the test for a carriage return that a line feed follows.",
     "writer": 11716
   },
   {
     "place": "Sources/IETF RFC 2046/IETF.RFC.2046.Multipart.Splitter.swift isLineEnd arithmetic",
-    "digest": "33f2713f8650ea04-1cef0cbb48f7e4ab",
+    "digest": "33f2713f8650ea04-d62c09c32647059f",
     "claim": "safe",
     "reason": "`index` is the place of a byte of `buffer`: `lineEnd(from:)` hands over what its `firstIndex(where:)` found, and `delimiter(at:)` hands over `next` after its test `next < buffer.count`. So the next place is at most `buffer.count`.",
     "writer": 11716
@@ -116,13 +116,6 @@
     "digest": "a970437e58fdf93d",
     "claim": "unreachable",
     "reason": "The two arguments are the literals `message` and `rfc822`, one media type that `IETF.RFC.2045.ContentType` takes, so the call never throws. The initializer is a throwing one, so the compiler asks for the `catch`.",
-    "writer": 9677
-  },
-  {
-    "place": "Sources/IETF RFC 2046/Absorbed swift-rfc-2046-coder/IETF.RFC.2046.Entity+Binary.swift IETF.RFC.`2046`.Entity.subtype unrun",
-    "digest": "38dcf4f57c7a71a0",
-    "claim": "unreachable",
-    "reason": "`Subtype.init(_:)` throws for an empty text and for text past ASCII. The one caller, `body(_:contentType:depth:)`, hands over the subtype of a content type that `contentType(_:default:)` read from bytes or of the defaults `text/plain` and `message/rfc822`; reading refuses both, for a media type name is ASCII and not empty. The compiler asks for the `catch`.",
     "writer": 9677
   },
   {
