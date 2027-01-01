@@ -129,7 +129,7 @@ let package = Package(
                 .product(name: "Cursor", package: "cursor", condition: .when(traits: ["Coder"])),
                 .product(name: "Either", package: "either", condition: .when(traits: ["Coder"])),
                 .product(name: "Binary", package: "binary", condition: .when(traits: ["Coder"])),
-                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Coder"])),
             ]
         ),
         .testTarget(
