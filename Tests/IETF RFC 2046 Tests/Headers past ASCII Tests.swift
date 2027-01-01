@@ -3,9 +3,10 @@
     import Byte
     import IETF_RFC_2046
     import IETF_RFC_5322
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Headers past ASCII Tests` {
         typealias Headers = IETF.RFC.`2046`.BodyPart.Headers
 

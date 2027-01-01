@@ -22,7 +22,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Multipart.Chunks.AsyncIterator.next() keeps the bytes of one event`() async {
             guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: "b") else { return }
             let source = Source(event: .fields([]))
