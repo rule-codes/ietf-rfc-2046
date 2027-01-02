@@ -56,7 +56,7 @@
 
         @Test
         func `IETF.RFC.2046.BodyPart.init(binary:) keeps its content`() {
-            let bytes = "\r\n\r\na".utf8.map(Byte.init(bitPattern:))
+            let bytes = [Byte](utf8: "\r\n\r\na")
             // CEILING: the body part keeps the bytes of its content.
             Self.record("IETF.RFC.`2046`.BodyPart.init(binary:)", expected: 1) {
                 do throws(IETF.RFC.`2046`.BodyPart.Error) {

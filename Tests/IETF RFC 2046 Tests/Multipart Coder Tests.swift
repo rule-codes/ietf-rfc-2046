@@ -75,7 +75,7 @@
                 let payload: [Byte] = [Byte](utf8: "A\nB\rC")
                 var raw: [Byte] = [Byte](utf8: "--b\r\nContent-Type: application/octet-stream\r\n\r\n")
                 raw.append(contentsOf: payload)
-                raw.append(contentsOf: [Byte](utf8: "\r\n--b--\r\n"))
+                raw.append(utf8: "\r\n--b--\r\n")
 
                 let boundary = try IETF.RFC.`2046`.Boundary("b")
                 let multipart = try IETF.RFC.`2046`.Multipart(binary: raw, boundary: boundary)
@@ -86,9 +86,7 @@
 
             @Test
             func `Round-trip preserves binary content containing lone terminators`() throws {
-                let payload: [Byte] = [0x00, 0x0A, 0x0D, 0x41, 0x0D, 0x0A, 0x42, 0x0A].map(
-                    Byte.init(bitPattern:)
-                )
+                let payload: [Byte] = [Byte](bitPatterns: [0x00, 0x0A, 0x0D, 0x41, 0x0D, 0x0A, 0x42, 0x0A])
                 let part = IETF.RFC.`2046`.BodyPart(
                     headers: IETF.RFC.`2046`.BodyPart.Headers(contentType: .applicationOctetStream),
                     content: IETF.RFC.`2046`.BodyPart.Content(payload)
@@ -109,7 +107,7 @@
 
             @Test
             func `Multipart round-trips transfer-encoded parts without double encoding`() throws {
-                let binaryPayload: [Byte] = [0x00, 0x01, 0xFE, 0xFF].map(Byte.init(bitPattern:))
+                let binaryPayload: [Byte] = [Byte](bitPatterns: [0x00, 0x01, 0xFE, 0xFF])
                 let base64Part = IETF.RFC.`2046`.BodyPart(
                     headers: IETF.RFC.`2046`.BodyPart.Headers(
                         contentType: .applicationOctetStream,

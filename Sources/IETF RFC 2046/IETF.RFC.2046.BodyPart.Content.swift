@@ -20,7 +20,7 @@ extension IETF.RFC.`2046`.BodyPart.Content {
     }
 
     public init(_ string: some StringProtocol) {
-        self.init(string.utf8.map(Byte.init(bitPattern:)))
+        self.init([Byte](bitPatterns: string.utf8))
     }
 }
 

@@ -35,7 +35,7 @@ extension `BodyPart Codable Tests` {
         func `Encoding preserves binary content`() throws {
             let headers = IETF.RFC.`2046`.BodyPart.Headers(contentType: .imageJPEG)
             let content = IETF.RFC.`2046`.BodyPart.Content(
-                [0xFF, 0xD8, 0xFF, 0xE0].map(Byte.init(bitPattern:))
+                [Byte](bitPatterns: [0xFF, 0xD8, 0xFF, 0xE0])
             )
             let original = IETF.RFC.`2046`.BodyPart(headers: headers, content: content)
 

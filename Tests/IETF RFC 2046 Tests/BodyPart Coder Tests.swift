@@ -162,7 +162,7 @@
 
             @Test
             func `Base64 part round-trips without double encoding`() throws {
-                let payload: [Byte] = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10].map(Byte.init(bitPattern:))
+                let payload: [Byte] = [Byte](bitPatterns: [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])
                 let original = IETF.RFC.`2046`.BodyPart(
                     headers: IETF.RFC.`2046`.BodyPart.Headers(
                         contentType: .imageJPEG,

@@ -20,7 +20,7 @@
         }
 
         static func text(_ bytes: [Byte]?) -> String? {
-            bytes.map { String(decoding: $0.map(\.bitPattern), as: UTF8.self) }
+            bytes.map { String(decoding: $0, as: UTF8.self) }
         }
     }
 

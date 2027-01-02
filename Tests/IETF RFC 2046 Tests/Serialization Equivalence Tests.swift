@@ -54,7 +54,7 @@
         @Suite
         struct `Binary serialization round-trips` {
             @Test func `Content round-trips through the binary verb`() {
-                let bytes: [Byte] = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10].map(Byte.init(bitPattern:))
+                let bytes: [Byte] = [Byte](bitPatterns: [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])
                 let original = IETF.RFC.`2046`.BodyPart.Content(bytes)
                 var wire: [Byte] = []
                 IETF.RFC.`2046`.BodyPart.Content.serialize(original, into: &wire)

@@ -362,7 +362,7 @@
             while let event = try reader.next() {
                 if case .content(let bytes) = event { content += bytes }
             }
-            #expect(content == "body".utf8.map(Byte.init(bitPattern:)))
+            #expect(content == [Byte](utf8: "body"))
         }
     }
 #endif

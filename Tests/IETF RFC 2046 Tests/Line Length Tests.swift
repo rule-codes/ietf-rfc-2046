@@ -28,7 +28,7 @@
             )
 
             let wire = [Byte](part)
-            let lines = String(decoding: wire.map(\.bitPattern), as: UTF8.self).split(separator: "\r\n")
+            let lines = String(decoding: wire, as: UTF8.self).split(separator: "\r\n")
 
             #expect(lines.allSatisfy { $0.utf8.count <= 76 })
             #expect(try IETF.RFC.`2046`.BodyPart(binary: wire).content.rawValue == content)
