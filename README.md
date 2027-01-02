@@ -8,6 +8,8 @@ Class: standard.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
+Only this package's own tests cover it: no public test program and no public test data does.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main")`
@@ -91,3 +93,10 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `IETF.RFC.2046.Multipart.Writer` (struct)
 - `IETF.RFC.2046.Multipart.Writer.Error` (enum)
 - `IETF.RFC.2046.QuotedPrintable` (enum)
+
+## Later documents
+
+- Follows RFC 3676: Section 4 adds the optional format=flowed and DelSp parameters of text/plain; this package carries parameters unchanged and does not reflow text.
+- Follows RFC 5147: Section 3 defines optional URI fragment identifiers for text/plain; this package does not resolve URI fragments.
+- Follows RFC 6657: Sections 3 and 4 change how text subtypes may define a default charset but keep US-ASCII for text/plain; this package assigns no default charset to any other text type.
+- Follows RFC 8098: Section 2.4 says where MDN header fields go when a message is split into message/partial fragments; this package neither splits nor reassembles such fragments.
